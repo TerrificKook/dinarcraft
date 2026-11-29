@@ -1,0 +1,82 @@
+.imprint {
+  box-sizing: border-box;
+  padding: clamp(32px, 4.6vw, 70px) clamp(22px, 5.2vw, 80px);
+  background: #f5efe6;
+  color: #34271f;
+  border-block: 1px solid #d9cdbf;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+.imprint *, .imprint *::before { box-sizing: border-box; }
+.imprint[id] { scroll-margin-top: 0; }
+.imprint-layout {
+  max-width: 1230px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, .9fr);
+  grid-template-areas: "photo heading" "photo copy";
+  align-content: center;
+  gap: 20px clamp(32px, 5.25vw, 82px);
+}
+.imprint-heading { grid-area: heading; align-self: end; }
+.imprint-method { margin: 0 0 14px; color: #785438; font-size: 12px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+.imprint h2 { margin: 0; font: 400 clamp(38px, 4.3vw, 68px)/1.03 Georgia, "Times New Roman", serif; letter-spacing: -.05em; color: #32251c; }
+.imprint h2 em { display: block; color: #77503a; font-weight: 400; }
+.imprint-figure { grid-area: photo; align-self: center; min-width: 0; margin: 0; }
+.imprint-photo { position: relative; container-type: inline-size; isolation: isolate; overflow: hidden; aspect-ratio: 1000 / 645; background: #976e56; }
+.imprint-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.imprint-area {
+  position: absolute;
+  left: 7%; top: 58%; width: 65%;
+  display: grid; grid-template-columns: 100%; justify-items: center;
+  transform: rotate(8deg);
+  pointer-events: none;
+}
+.imprint-letters {
+  display: block; width: max-content; max-width: none; white-space: pre;
+  font: 600 36px/1.1 Georgia, "Times New Roman", serif;
+  font-size: clamp(26px, 7.7cqi, 55px);
+  letter-spacing: .045em;
+  color: #754f38;
+  mix-blend-mode: hard-light;
+  text-shadow: -.8px -1px .75px #392419, .8px 1px .7px rgb(224 187 151 / 78%);
+  transform: scale(var(--imprint-scale, 1));
+}
+.imprint-figure figcaption { margin: 9px 0 0; color: #675749; font-size: 12px; line-height: 1.4; }
+.imprint-copy { grid-area: copy; align-self: start; max-width: 440px; }
+.imprint-editor[hidden] { display: none; }
+.imprint-editor label { display: block; font-size: 14px; font-weight: 650; line-height: 1.4; color: #403128; }
+.imprint-field { display: flex; margin-top: 7px; min-height: 48px; border: 1px solid #a58f7d; border-radius: 3px; background: #fffaf4; }
+.imprint-field:focus-within { outline: 2px solid #795238; outline-offset: 2px; }
+.imprint input {
+  padding: 9px 12px; min-width: 0; flex: 1; border: 0; border-radius: 3px;
+  background: transparent; font: 500 18px/1.3 "Segoe UI", Arial, sans-serif; color: #32251c;
+}
+.imprint input:focus { outline: none; }
+.imprint-clear { padding: 0 13px; min-height: 44px; border: 0; background: transparent; color: #704c34; font: 600 12px "Segoe UI", Arial, sans-serif; cursor: pointer; }
+.imprint-clear:focus-visible, .imprint-guide:focus-visible { outline: 2px solid #805637; outline-offset: 2px; }
+.imprint-clear:disabled { visibility: hidden; }
+.imprint #imprint-hint { margin: 8px 0 0; color: #675749; font-size: 13px; line-height: 1.45; }
+.imprint-note { margin: 19px 0 10px; color: #57473b; font-size: 15px; line-height: 1.5; }
+.imprint-guide {
+  display: inline-flex; align-items: center; gap: 12px; min-height: 44px;
+  color: #66442f; font-size: 14px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px;
+}
+.imprint-guide span { font-size: 18px; text-decoration: none; }
+@media (max-width: 720px) {
+  .imprint { padding: 28px 18px; }
+  .imprint-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "heading" "photo" "copy"; row-gap: 15px; }
+  .imprint-method { margin-bottom: 5px; font-size: 11px; }
+  .imprint h2 { font-size: clamp(34px, 8vw, 48px); }
+  .imprint h2 em { display: inline; white-space: nowrap; }
+  .imprint-copy { max-width: none; }
+  .imprint-figure figcaption { margin-top: 5px; font-size: 11px; }
+  .imprint-note { margin: 14px 0 1px; font-size: 14px; }
+}
+@media (max-width: 720px) and (max-height: 780px) {
+  .imprint[id] { scroll-margin-top: -20px; }
+  .imprint { padding-block: 18px; }
+  .imprint-layout { row-gap: 9px; }
+  .imprint h2 { font-size: clamp(28px, 7.6vw, 36px); }
+  .imprint-photo { aspect-ratio: 2.05; }
+  .imprint-photo img { object-position: center 38%; }
+}
