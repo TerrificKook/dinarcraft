@@ -1,13 +1,23 @@
+function normalizeDinarSearch(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/(^|[^a-zа-я0-9])[aа][\s‐‑–-]*([56])(?=$|[^a-zа-я0-9])/g, '$1а$2')
+    .replace(/[^a-zа-я0-9]+/g, ' ')
+    .trim();
+}
+
 (function(){
   var nav = document.querySelector('.nav');
   if (!nav || nav.querySelector('.nav-toggle')) return;
 
   var links = [
-    ['Главная', '/'],
     ['Каталог', '/catalog/'],
+    ['Главная', '/'],
     ['Услуги', '/services/'],
     ['Сотрудничество', '/cooperation/'],
     ['Статьи', '/articles/'],
+    ['Отзывы', '/reviews/'],
     ['Контакты', '/#contacts'],
     ['Telegram', 'https://t.me/mrdinar'],
     ['MAX', 'https://max.ru/u/f9LHodD0cOKdKxpZWRTf6opqWFE4_FBbFln83YGEvx6yfmukrq7u5bdn0Wg'],
@@ -86,6 +96,15 @@
     if (event.key === 'Escape' && !panel.hidden) closeMenu();
   });
 
+  var catalogLink = nav.querySelector('.nav-links a[href="/catalog/"]');
+  if (catalogLink) {
+    var shortcut = document.createElement('a');
+    shortcut.className = 'nav-catalog-shortcut';
+    shortcut.href = catalogLink.href;
+    shortcut.textContent = 'Каталог';
+    if (location.pathname === '/catalog/') shortcut.setAttribute('aria-current', 'page');
+    nav.appendChild(shortcut);
+  }
   nav.appendChild(button);
   nav.appendChild(panel);
 })();
@@ -162,7 +181,7 @@
     mobileButton.setAttribute('aria-label', 'Поиск по сайту');
     mobileButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.25 4.25"></path></svg><span>Поиск</span>';
     mobileItem.appendChild(mobileButton);
-    mobilePanel.insertBefore(mobileItem, mobilePanel.firstChild);
+    mobilePanel.firstElementChild.after(mobileItem);
   }
 
   var overlay = document.createElement('div');
@@ -186,22 +205,13 @@
   var input = overlay.querySelector('.site-search-input');
   var results = overlay.querySelector('.site-search-results');
 
-  function normalize(value){
-    return String(value || '')
-      .toLowerCase()
-      .replace(/ё/g, 'е')
-      .replace(/[^a-zа-я0-9]+/gi, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
   function prepareEntry(entry){
     entry._search = {
-      title: normalize(entry.title),
-      sku: normalize(entry.sku),
-      category: normalize(entry.category),
-      description: normalize(entry.description),
-      keywords: normalize(entry.keywords)
+      title: normalizeDinarSearch(entry.title),
+      sku: normalizeDinarSearch(entry.sku),
+      category: normalizeDinarSearch(entry.category),
+      description: normalizeDinarSearch(entry.description),
+      keywords: normalizeDinarSearch(entry.keywords)
     };
     entry._all = [
       entry._search.title,
@@ -284,7 +294,7 @@
   }
 
   function renderResults(query){
-    var normalizedQuery = normalize(query);
+    var normalizedQuery = normalizeDinarSearch(query);
     if (normalizedQuery.length < 2) {
       makeMessage('Введите название изделия, категорию или артикул.', false);
       return;
@@ -475,10 +485,9 @@
   var cards=Array.prototype.slice.call(document.querySelectorAll('.catalog-product-card'));
   var sections=Array.prototype.slice.call(document.querySelectorAll('.catalog-section[id]'));
   var status=document.querySelector('#catalog-find-status');
-  function normalize(s){return s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/gi,' ').trim();}
   function filter(){
-    var words=normalize(field.value).split(/\s+/).filter(Boolean),count=0;
-    cards.forEach(function(card){var text=normalize(card.textContent);card.hidden=!words.every(function(w){return text.indexOf(w)!==-1;});if(!card.hidden)count++;});
+    var words=normalizeDinarSearch(field.value).split(/\s+/).filter(Boolean),count=0;
+    cards.forEach(function(card){var text=normalizeDinarSearch(card.textContent);card.hidden=!words.every(function(w){return text.indexOf(w)!==-1;});if(!card.hidden)count++;});
     sections.forEach(function(section){section.hidden=!section.querySelector('.catalog-product-card:not([hidden])');
       section.querySelectorAll('.catalog-subheading').forEach(function(h){var grid=h.nextElementSibling;h.hidden=!!grid && !grid.querySelector('.catalog-product-card:not([hidden])');});});
     status.textContent=count ? 'Показано моделей: '+count+' из '+cards.length : 'Ничего не найдено. Измените запрос или сбросьте поиск.';
