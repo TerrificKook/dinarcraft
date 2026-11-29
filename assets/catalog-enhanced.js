@@ -13,13 +13,14 @@
     ['Очечники', '039 048 053 056'],
     ['Для кофе и напитков', '047 063 069 073 079'],
     ['Подставки под кружки', '076 077'],
-    ['Держатели карт и пропусков', '082 083 084'],
+    ['Держатели карт и пропусков', '082 084'],
     ['Чехлы, кошельки и органайзеры', '049 058 085'],
     ['Брелоки', '075 086 087'],
     ['Ручки для сумок', '059 062 067'],
-    ['Бирки и хлястики', '081']
+    ['Бирки и хлястики', '081'],
+    ['Багажные бирки', '083']
   ];
-  const synonyms = {'071':'плед переноска ремень стяжка', '078':'плед стяжка ремень', '063':'термос напитки чехол', '081':'бирка бирки хлястик шильд', '082':'доступ пропуск карта', '083':'доступ пропуск карта', '084':'доступ пропуск карта', '086':'доступ метка ключ'};
+  const synonyms = {'071':'плед переноска ремень стяжка', '078':'плед стяжка ремень', '063':'термос напитки чехол', '081':'бирка бирки хлястик шильд', '082':'держатель бейджа бейдж ID-холдер карта доступа', '083':'бирка для багажа бирка на чемодан багажная бирка адресник для чемодана', '084':'держатель для пропуска на шнурке карта доступа лента на шею', '086':'доступ метка ключ'};
   const cards = sourceCards.map(card => {
     const sku = card.querySelector('.catalog-product-meta span').textContent.replace('Артикул:', '').trim();
     const group = groups.find(item => item[1].split(' ').includes(sku));
@@ -75,7 +76,7 @@
   quick.hidden = true;
   originalSections.forEach(section => { section.hidden = true; });
   function openHash() {
-    const targets = {'#stropa':0,'#perenoska':0,'#styazhki':0,'#ezhednevniki':2,'#ochechniki':3,'#kapholdery':4,'#podstavki':5,'#propuska':6,'#malye-aksessuary':7,'#furnitura':9};
+    const targets = {'#stropa':0,'#perenoska':0,'#styazhki':0,'#ezhednevniki':2,'#ochechniki':3,'#kapholdery':4,'#podstavki':5,'#propuska':6,'#malye-aksessuary':7,'#furnitura':9,'#bagazhnye-birki':11};
     if (location.hash) {
       search.value = '';
       category.value = targets[location.hash] === undefined ? '' : groups[targets[location.hash]][0];

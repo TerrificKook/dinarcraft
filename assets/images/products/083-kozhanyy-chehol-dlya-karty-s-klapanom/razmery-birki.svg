@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">Багажная бирка из натуральной кожи, артикул 083</title>
+  <desc id="desc">Ориентировочные размеры корпуса при закрытом клапане, без ремешка: ширина 80 мм, высота 100 мм.</desc>
+  <rect width="600" height="600" fill="#f6f2ea"/>
+  <g fill="#332a23" font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="300" y="55" font-size="30">Багажная бирка · 083</text>
+    <text x="300" y="90" font-size="20">Ориентировочные размеры корпуса</text>
+    <rect x="165" y="145" width="220" height="275" rx="12" fill="#c79b78" stroke="#77563f" stroke-width="3"/>
+    <rect x="178" y="158" width="194" height="249" rx="7" fill="none" stroke="#77563f" stroke-dasharray="5 4"/>
+    <path d="M165 437v18m0-9h220m0-9v18M406 145h18m-9 0v275m-9 0h18" stroke="#59493d" fill="none" stroke-width="2"/>
+    <text x="275" y="483" font-size="24">≈ 80 мм</text>
+    <text x="475" y="291" font-size="23">≈ 100 мм</text>
+    <text x="300" y="542" font-size="20">При закрытом клапане, без ремешка</text>
+  </g>
+</svg>
