@@ -443,6 +443,9 @@ function normalizeDinarSearch(value) {
   dock.innerHTML = '<a href="tel:+79958815095">Позвонить</a><button type="button">Контакты и расчёт</button>';
   document.body.appendChild(dock);
   document.body.classList.add('has-enquiry-dock');
+  var telegram = dialog.querySelector('a[href^="https://t.me/"]');
+  var telegramUrl = telegram.href;
+  var copyButton = dialog.querySelector('.enquiry-copy');
   var trigger, brief;
   function open(source){
     trigger = source;
@@ -453,9 +456,16 @@ function normalizeDinarSearch(value) {
     var url = link ? 'https://dinarcraft.ru' + link.getAttribute('href') : (canonical ? canonical.href : location.href.split('#')[0]);
     var sku = card && card.querySelector('.catalog-product-meta span');
     if (sku) title += ' · ' + sku.textContent.trim();
-    brief = title + '\n' + url;
+    var item = title + '\n' + url;
+    var fittings = source.getAttribute('data-batch-enquiry') === 'fittings';
+    var dimensions = fittings ? '\nРазмеры детали:\nСпособ крепления:' : '';
+    var message = item + '\n\nКоличество:' + dimensions + '\nМатериал и цвет:\nЛоготип:\nГород доставки:\nЖелаемая дата получения:';
+    var batchEnquiry = source.hasAttribute('data-batch-enquiry');
+    brief = batchEnquiry ? message : item;
+    telegram.href = batchEnquiry ? telegramUrl + '?text=' + encodeURIComponent(message) : telegramUrl;
+    copyButton.textContent = batchEnquiry ? 'Скопировать запрос для мессенджера' : 'Скопировать товар и ссылку';
     dialog.querySelector('.enquiry-context').textContent = title;
-    dialog.querySelector('.enquiry-email').href = 'mailto:b2b@dinarcraft.ru?subject=' + encodeURIComponent('Расчёт: ' + title) + '&body=' + encodeURIComponent(brief + '\n\nКоличество:\nМатериал и цвет:\nЛоготип:\nГород доставки:\nЖелаемый срок:');
+    dialog.querySelector('.enquiry-email').href = 'mailto:b2b@dinarcraft.ru?subject=' + encodeURIComponent('Расчёт: ' + title) + '&body=' + encodeURIComponent(message);
     dialog.querySelector('.enquiry-status').textContent = '';
     dialog.showModal();
     dialog.querySelector('.enquiry-close').focus();
@@ -470,10 +480,10 @@ function normalizeDinarSearch(value) {
   dialog.querySelector('.enquiry-close').addEventListener('click', function(){dialog.close();});
   dialog.addEventListener('click', function(e){if(e.target === dialog){var r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
   dialog.addEventListener('close', function(){if(trigger)trigger.focus();});
-  dialog.querySelector('.enquiry-copy').addEventListener('click', function(){
+  copyButton.addEventListener('click', function(){
     var status=dialog.querySelector('.enquiry-status');
     if (!navigator.clipboard || !navigator.clipboard.writeText) {status.textContent=brief;return;}
-    navigator.clipboard.writeText(brief).then(function(){status.textContent='Товар и ссылка скопированы. Вставьте их в сообщение.';},function(){status.textContent=brief;});
+    navigator.clipboard.writeText(brief).then(function(){status.textContent='Текст скопирован. Вставьте его в сообщение.';},function(){status.textContent=brief;});
   });
 })();
 
