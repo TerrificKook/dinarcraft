@@ -34,9 +34,12 @@
   var body = document.querySelector('.article-page .article-body');
   if (!body) return;
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var headings = Array.from(body.querySelectorAll('h2[id]'));
   var toc = document.querySelector('.article-toc');
   var links = toc ? Array.from(toc.querySelectorAll('a[href^="#"]')) : [];
+  var headings = links.map(function (link) {
+    return document.getElementById(link.hash.slice(1));
+  }).filter(Boolean);
+  var nav = document.querySelector('.nav');
   var meta = body.querySelector('.article-meta');
   if (meta) {
     var words = body.textContent.trim().split(/\s+/).length;
@@ -55,6 +58,7 @@
       disclosure.appendChild(summary);
       disclosure.appendChild(list);
       toc.appendChild(disclosure);
+      disclosure.addEventListener('toggle', scheduleReading);
       var mobile = window.matchMedia('(max-width: 1000px)');
       function setDisclosure() { disclosure.open = !mobile.matches; }
       setDisclosure();
@@ -78,8 +82,9 @@
     var fraction = Math.min(1, Math.max(0, (100 - rect.top) / distance));
     progress.style.transform = 'scaleX(' + fraction + ')';
     var active = '';
+    var readingTop = (nav ? nav.getBoundingClientRect().bottom : 0) + 32;
     headings.forEach(function (heading) {
-      if (heading.getBoundingClientRect().top <= window.innerHeight * 0.38) active = heading.id;
+      if (heading.getBoundingClientRect().top <= readingTop) active = heading.id;
     });
     links.forEach(function (link) {
       if (link.hash === '#' + active) link.setAttribute('aria-current', 'location');
@@ -90,7 +95,9 @@
     if (!queued) { queued = true; window.requestAnimationFrame(updateReading); }
   }
   window.addEventListener('scroll', scheduleReading, { passive: true });
+  window.addEventListener('hashchange', scheduleReading);
   window.addEventListener('resize', scheduleReading);
+  if ('ResizeObserver' in window) new ResizeObserver(scheduleReading).observe(body);
   updateReading();
   // Content is visible even if JavaScript/observers fail. Motion never gates reading.
   if (!reducedMotion.matches && 'IntersectionObserver' in window && Element.prototype.animate) {
