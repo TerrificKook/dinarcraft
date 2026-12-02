@@ -111,6 +111,6 @@
         ], { duration: 460, easing: 'cubic-bezier(.2,.7,.2,1)' });
       });
     }, { threshold: 0.05 });
-    body.querySelectorAll(':scope > h2, :scope > figure').forEach(function (element) { observer.observe(element); });
+    body.querySelectorAll(':scope > figure').forEach(function (element) { observer.observe(element); });
   }
 })();

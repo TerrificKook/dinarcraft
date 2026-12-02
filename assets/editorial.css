@@ -165,6 +165,6 @@
 .articles-directory .page-hero h1{margin:8px 0 12px}
 @media(max-width:600px){.articles-directory .page-hero{padding-top:20px;padding-bottom:18px}.articles-directory .page-hero .eyebrow{display:none}.articles-directory .page-hero h1{font-size:1.65rem;line-height:1.15;margin:0 0 10px}.articles-directory .article-index-lead{line-height:1.5}.article-directory-tools{margin-top:14px}.article-filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}.article-filters button{padding:8px}.articles-directory .article-list .article-card p{line-height:1.4}.articles-directory .article-list .article-card{row-gap:6px}}
 /* Article targets reserve the sticky header once, through their scroll margin. */
-html:has(body.article-page){scroll-padding-top:0}
+html:has(body.article-page){scroll-padding-top:0;scroll-behavior:auto}
 .article-page .article-layout .article-body [id]{scroll-margin-top:110px}
 @media(max-width:820px){.article-page .article-layout .article-body [id]{scroll-margin-top:90px}}
