@@ -113,11 +113,44 @@ async function allow(page) {
     await context.close();
   });
 
+  await check("Direct metadata is removed after consent and yclid survives", async () => {
+    const { context, page, requests } = await setup();
+    await page.goto(`${indexUrl}?utm_medium=cpc&yclid=abc-123&etext=synthetic&utm_term=#contacts`);
+    assert.equal(requests.length, 0);
+    assert.equal(new URL(page.url()).searchParams.get("etext"), "synthetic");
+    await allow(page);
+    const address = new URL(page.url());
+    const hit = new URL((await calls(page, "hit"))[0][2]);
+    for (const url of [address, hit]) {
+      assert.equal(url.searchParams.get("yclid"), "abc-123");
+      assert.equal(url.searchParams.get("utm_medium"), "cpc");
+      assert.equal(url.searchParams.has("etext"), false);
+      assert.equal(url.searchParams.has("utm_term"), false);
+    }
+    assert.equal(address.hash, "#contacts");
+    await page.locator("#contact").click();
+    assert.deepEqual((await calls(page, "reachGoal")).map(call => [call[2], call[3].channel]), [[config.contactGoal, "phone"]]);
+    await context.close();
+  });
+
   await check("unknown or personal query: no tag request", async () => {
     const { context, page, requests } = await setup();
     await page.goto(`${indexUrl}?email=private-sentinel%40example.test`);
     await page.getByRole("button", { name: "Разрешить аналитику" }).click();
     assert.equal(requests.length, 0);
+    await context.close();
+  });
+
+  await check("Direct metadata does not bypass rejection of unknown or duplicate URL parameters", async () => {
+    const { context, page, requests } = await setup();
+    for (const query of ["etext=synthetic&email=private-sentinel%40example.test", "etext=first&etext=second", "utm_term=&utm_term=leather"]) {
+      await page.goto(`${indexUrl}?${query}`);
+      if (await page.getByRole("button", { name: "Разрешить аналитику" }).isVisible()) {
+        await page.getByRole("button", { name: "Разрешить аналитику" }).click();
+      }
+      assert.equal(requests.length, 0);
+      assert.equal(new URL(page.url()).search.slice(1), query);
+    }
     await context.close();
   });
 

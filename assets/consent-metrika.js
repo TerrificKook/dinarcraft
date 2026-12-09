@@ -113,11 +113,22 @@
     const url = new URL(safePath, location.origin);
     const input = new URLSearchParams(location.search);
     const seen = new Set();
-    // Fail closed on unknown/sensitive or duplicate parameters in the ORIGINAL URL.
+    let removed = false;
+    // Validate the full address before the analytics library can read it.
     for (const [name, value] of input) {
-      if (seen.has(name) || !validTrackingValue(name, value)) return null;
+      if (seen.has(name)) return null;
       seen.add(name);
+      if (name === "etext" || (name === "utm_term" && value === "")) {
+        removed = true;
+        continue;
+      }
+      if (!validTrackingValue(name, value)) return null;
       url.searchParams.append(name, value);
+    }
+    // The library may read location.href independently of the explicit hit URL.
+    if (removed) {
+      try { history.replaceState(history.state, "", url.href + location.hash); }
+      catch { return null; }
     }
     return url.href;
   }
