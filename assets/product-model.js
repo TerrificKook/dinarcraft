@@ -29,10 +29,14 @@ for (const toggle of document.querySelectorAll(".product-model-toggle[aria-contr
   const close = panel.querySelector(".product-model-close");
   const stage = panel.querySelector(".product-model-stage");
   const status = panel.querySelector(".product-model-status");
+  const views = [...panel.querySelectorAll(".product-model-view[data-src]")];
+  let selectedView = views.find(view => view.getAttribute("aria-pressed") === "true");
   let started = false;
   let failures = 0;
+  let loadId = 0;
 
-  function showError() {
+  function showError(id) {
+    if (id !== loadId) return;
     started = false;
     failures += 1;
     stage.querySelector("model-viewer")?.remove();
@@ -41,29 +45,36 @@ for (const toggle of document.querySelectorAll(".product-model-toggle[aria-contr
   }
 
   async function loadModel() {
+    const id = ++loadId;
+    const view = selectedView || model;
+    started = true;
+    stage.querySelector("model-viewer")?.remove();
+    status.textContent = "Загружаем 3D-модель…";
+    status.hidden = false;
     try {
-      status.textContent = "Загружаем 3D-модель…";
-      status.hidden = false;
       await loadViewer();
+      if (id !== loadId) return;
       if (!customElements.get("model-viewer")) throw new Error("3D viewer unavailable");
       const viewer = document.createElement("model-viewer");
       viewer.setAttribute("alt", model.dataset.label);
       viewer.setAttribute("camera-controls", "");
-      viewer.setAttribute("camera-orbit", model.dataset.orbit || "35deg 62deg auto");
+      viewer.setAttribute("camera-orbit", view.dataset.orbit || model.dataset.orbit || "35deg 62deg auto");
       viewer.setAttribute("interaction-prompt", "none");
       viewer.setAttribute("touch-action", "pan-y");
       viewer.setAttribute("shadow-intensity", "0.55");
       // The default pan marker can intercept a gesture that starts at the center.
       viewer.innerHTML = '<span slot="pan-target" hidden></span>';
-      viewer.addEventListener("load", () => { status.hidden = true; }, { once: true });
-      viewer.addEventListener("error", showError, { once: true });
-      const source = new URL(model.dataset.src, document.baseURI);
+      viewer.addEventListener("load", () => {
+        if (id === loadId) status.hidden = true;
+      }, { once: true });
+      viewer.addEventListener("error", () => showError(id), { once: true });
+      const source = new URL(view.dataset.src, document.baseURI);
       // model-viewer can keep a failed load for the same URL.
       if (failures) source.searchParams.set("retry", failures);
       viewer.setAttribute("src", source);
       stage.append(viewer);
     } catch {
-      showError();
+      showError(id);
     }
   }
 
@@ -79,14 +90,25 @@ for (const toggle of document.querySelectorAll(".product-model-toggle[aria-contr
 
     panel.focus({ preventScroll: true });
     panel.scrollIntoView({ block: "start" });
-    if (!started) {
-      started = true;
+    if (!started) loadModel();
+  }
+
+  for (const view of views) {
+    view.addEventListener("click", () => {
+      if (view === selectedView && started) return;
+      selectedView = view;
+      for (const button of views) button.setAttribute("aria-pressed", String(button === view));
       loadModel();
-    }
+    });
   }
 
   toggle.addEventListener("click", () => setOpen(panel.hidden));
   close?.addEventListener("click", () => setOpen(false));
   toggle.hidden = false;
   if (previousLayout) previousLayout.hidden = false;
+  const openFromLink = () => {
+    if (window.location.hash === "#3d" && panel.hidden) setOpen(true);
+  };
+  window.addEventListener("hashchange", openFromLink);
+  openFromLink();
 }
