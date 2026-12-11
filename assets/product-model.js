@@ -1,3 +1,22 @@
+let viewerReady;
+
+function loadViewer() {
+  if (!viewerReady) {
+    viewerReady = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
+      script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
+      script.crossOrigin = "anonymous";
+      script.referrerPolicy = "no-referrer";
+      script.addEventListener("load", resolve, { once: true });
+      script.addEventListener("error", reject, { once: true });
+      document.head.append(script);
+    });
+  }
+  return viewerReady;
+}
+
 for (const model of document.querySelectorAll(".product-model[data-src]")) {
   const toggle = model.querySelector(".product-model-toggle");
   const panel = model.querySelector(".product-model-panel");
@@ -13,7 +32,8 @@ for (const model of document.querySelectorAll(".product-model[data-src]")) {
 
   async function loadModel() {
     try {
-      await import("./vendor/model-viewer-4.4.0.min.js");
+      await loadViewer();
+      if (!customElements.get("model-viewer")) throw new Error("3D viewer unavailable");
       const viewer = document.createElement("model-viewer");
       viewer.setAttribute("alt", model.dataset.label);
       viewer.setAttribute("camera-controls", "");
