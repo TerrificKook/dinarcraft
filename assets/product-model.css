@@ -1,18 +1,54 @@
-.product-model-toggle {
+.product-model .product-model-toggle {
   width: 100%;
   min-height: 48px;
 }
 
-.product-gallery:has(.product-model-toggle[aria-expanded="true"]) {
+.product-hero--model .product-model-toggle {
+  justify-self: start;
+  min-height: 52px;
+  margin-top: 20px;
+  border: 1px solid #e6c594;
+  background: #e6c594;
+  color: #281e16;
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.product-hero--model .product-model-toggle:hover {
+  background: #f3d9b0;
+}
+
+.product-hero--model .product-model-toggle:focus-visible {
+  outline-color: #fff;
+}
+
+.product-hero--model .product-model-toggle[hidden] {
+  display: none;
+}
+
+.product-gallery:has(.product-model-panel:not([hidden])) {
   position: static;
 }
 
 .product-model-panel {
-  margin-top: 10px;
+  scroll-margin-top: 92px;
   padding: clamp(8px, 2vw, 14px);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--surface);
+}
+
+.product-model-close {
+  display: block;
+  min-height: 44px;
+  margin: 0 0 8px auto;
+  border-radius: var(--r-sm);
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
 }
 
 .product-model-stage {
@@ -29,6 +65,7 @@
 }
 
 .product-model-stage model-viewer {
+  --progress-bar-height: 0px;
   width: 100%;
   height: 100%;
   touch-action: pan-y;
@@ -51,4 +88,36 @@
   color: var(--muted);
   font-size: .85rem;
   line-height: 1.4;
+}
+
+@media (max-width: 820px) {
+  .page-hero.product-hero--model {
+    min-height: 0;
+    padding-block: 34px 40px;
+  }
+
+  .product-hero--model .breadcrumbs {
+    margin-bottom: 20px;
+  }
+
+  .product-hero--model .eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .page-hero.product-hero--model h1 {
+    font-size: clamp(2rem, 10vw, 3.2rem);
+  }
+
+  .product-hero--model .product-model-toggle {
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  .product-hero--model + main > .product-detail {
+    padding-top: 32px;
+  }
+
+  .product-model-panel {
+    scroll-margin-top: 76px;
+  }
 }
