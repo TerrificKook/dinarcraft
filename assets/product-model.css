@@ -34,7 +34,8 @@
 }
 
 .product-model-panel {
-  scroll-margin-top: 92px;
+  /* The page already reserves space for the sticky header. */
+  scroll-margin-top: 0;
   padding: clamp(8px, 2vw, 14px);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -153,7 +154,4 @@
     padding-top: 32px;
   }
 
-  .product-model-panel {
-    scroll-margin-top: 76px;
-  }
 }

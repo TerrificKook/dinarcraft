@@ -59,6 +59,11 @@ for (const toggle of document.querySelectorAll(".product-model-toggle[aria-contr
       viewer.setAttribute("alt", model.dataset.label);
       viewer.setAttribute("camera-controls", "");
       viewer.setAttribute("camera-orbit", view.dataset.orbit || model.dataset.orbit || "35deg 62deg auto");
+      if (view.dataset.target) {
+        viewer.setAttribute("camera-target", view.dataset.target);
+        viewer.setAttribute("min-camera-orbit", "auto 0deg 8%");
+      }
+      viewer.setAttribute("tone-mapping", "neutral");
       viewer.setAttribute("interaction-prompt", "none");
       viewer.setAttribute("touch-action", "pan-y");
       viewer.setAttribute("shadow-intensity", "0.55");
@@ -98,6 +103,11 @@ for (const toggle of document.querySelectorAll(".product-model-toggle[aria-contr
       if (view === selectedView && started) return;
       selectedView = view;
       for (const button of views) button.setAttribute("aria-pressed", String(button === view));
+      const bounds = stage.getBoundingClientRect();
+      const bottomSpace = window.innerWidth <= 820 ? 84 : 12;
+      if (bounds.bottom > window.innerHeight - bottomSpace || bounds.top < 80) {
+        panel.scrollIntoView({ block: "start", behavior: "instant" });
+      }
       loadModel();
     });
   }
