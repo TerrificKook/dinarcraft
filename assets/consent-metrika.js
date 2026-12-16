@@ -106,27 +106,41 @@
     return allowed.test(value) && !/@|\+?\d[\d .()-]{7,}/.test(checkedValue);
   }
 
-  function safeUrl() {
+  function directReferrerParams() {
+    if (!document.referrer) return null;
+    const previous = new URL(document.referrer);
+    if (previous.origin !== location.origin || !previous.pathname.startsWith("/catalog/")) return null;
+    const params = previous.searchParams;
+    if (params.get("utm_source") !== "yandex" || params.get("utm_medium") !== "cpc") return null;
+    if (!params.get("utm_campaign") && !params.get("yclid")) return null;
+    return params;
+  }
+
+  function safeUrl(inherited = null) {
     if (!safePath) return null;
     // The library can inspect the original location, including its hash.
     if (location.hash && (!/^#[a-z][a-z0-9_-]{0,79}$/i.test(location.hash) || /\d{7,}/.test(location.hash))) return null;
     const url = new URL(safePath, location.origin);
-    const input = new URLSearchParams(location.search);
+    // Only the first opt-in can recover the immediately preceding catalog visit.
+    // Keep the address bar and all internal links free of inherited click IDs.
+    const input = inherited || new URLSearchParams(location.search);
     const seen = new Set();
     let removed = false;
     // Validate the full address before the analytics library can read it.
     for (const [name, value] of input) {
       if (seen.has(name)) return null;
       seen.add(name);
-      if (name === "etext" || (name === "utm_term" && value === "")) {
+      if (name === "etext" ||
+          (value === "" && ["utm_term", "utm_content", "match_type"].includes(name))) {
         removed = true;
         continue;
       }
       if (!validTrackingValue(name, value)) return null;
+      if (inherited && name !== "yclid" && !name.startsWith("utm_")) continue;
       url.searchParams.append(name, value);
     }
     // The library may read location.href independently of the explicit hit URL.
-    if (removed) {
+    if (removed && !inherited) {
       try { history.replaceState(history.state, "", url.href + location.hash); }
       catch { return null; }
     }
@@ -174,9 +188,10 @@
     cleanCookies();
   }
 
-  function start() {
+  function start(firstConsent = false) {
     if (started || revoked || readChoice() !== "allow") return;
-    const url = safeUrl();
+    const previous = firstConsent && !location.search ? directReferrerParams() : null;
+    const url = (previous && safeUrl(previous)) || safeUrl();
     if (!url) return; // Unknown/sensitive query values may be read by the library itself.
     protectInputs();
     inputObserver = new MutationObserver(records => {
@@ -221,19 +236,22 @@
     const style = document.createElement("style");
     style.textContent = `.analytics-choice{position:fixed;z-index:9999;inset:auto 12px 12px;max-width:560px;margin:auto;padding:18px;border:1px solid #777;border-radius:12px;background:#fff;color:#222;box-shadow:0 8px 32px #0003;font:16px/1.45 system-ui,sans-serif}.analytics-choice p{margin:0 0 12px}.analytics-choice a{color:#174e9c;text-decoration:underline}.analytics-choice-actions{display:flex;flex-wrap:wrap;gap:9px}.analytics-choice button,.analytics-settings{font:inherit;cursor:pointer}.analytics-choice button{padding:9px 12px;border:1px solid #444;border-radius:7px;background:#fff;color:#222}.analytics-choice button:focus-visible,.analytics-choice a:focus-visible,.analytics-settings:focus-visible{outline:3px solid #174e9c;outline-offset:2px}@media(max-width:480px){.analytics-choice{font-size:14px;inset:auto 8px 8px}}`;
     // Landing-specific section spacing must not inflate the consent panel.
-    style.textContent += ".analytics-choice.analytics-choice{padding:18px;margin:0 auto}";
+    style.textContent += `.analytics-choice.analytics-choice{padding:12px;margin:0 auto}
+      .analytics-choice p{margin-bottom:8px;line-height:1.35}
+      .analytics-choice-actions button{flex:1;min-height:44px;padding:6px;line-height:1.2}`;
     if (document.querySelector(".contact-dock")) style.textContent += "@media(max-width:700px){.analytics-choice{bottom:76px}}";
     document.head.appendChild(style);
     panel = document.createElement("section");
     panel.className = "analytics-choice";
     panel.setAttribute("role", "region");
     panel.setAttribute("aria-label", "Выбор аналитики");
-    panel.innerHTML = `<p>Разрешаете Яндекс Метрику для статистики посещений, источников рекламы и кликов по контактам? Вебвизор и карты кликов выключены. До разрешения Метрика не загружается. <a href="${config.notice}">Условия и текст согласия</a>.</p><div class="analytics-choice-actions"><button type="button" data-choice="allow">Разрешить аналитику</button><button type="button" data-choice="deny">Без аналитики</button></div><p class="analytics-error" hidden role="status">Не удалось сохранить выбор. На этой странице аналитика выключена; перед следующим посещением проверьте выбор снова.</p>`;
+    panel.innerHTML = `<p>Разрешить Яндекс Метрике учитывать визиты, источники рекламы и клики по контактам? <a href="${config.notice}">Условия согласия</a>.</p><div class="analytics-choice-actions"><button type="button" data-choice="allow">Разрешить аналитику</button><button type="button" data-choice="deny">Без аналитики</button></div><p class="analytics-error" hidden role="status">Не удалось сохранить выбор. На этой странице аналитика выключена; перед следующим посещением проверьте выбор снова.</p>`;
     panel.addEventListener("click", event => {
       const button = event.target.closest("button[data-choice]");
       if (!button) return;
       const choice = button.dataset.choice;
       if (choice === "deny") stop(); // Revoke first, even if localStorage.setItem throws.
+      const firstConsent = readChoice() === null;
       if (!saveChoice(choice)) {
         stop(false);
         panel.querySelector(".analytics-error").hidden = false;
@@ -245,7 +263,7 @@
       if (choice === "allow") {
         clearFallbackDenied();
         if (started || revoked) location.reload();
-        else start();
+        else start(firstConsent);
       } else if (started) location.reload();
     });
     document.body.appendChild(panel);

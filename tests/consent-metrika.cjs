@@ -133,6 +133,34 @@ async function allow(page) {
     await context.close();
   });
 
+  await check("first consent on sample restores only validated same-site Direct parameters", async () => {
+    const { context, page, requests } = await setup();
+    const sample = origin + "/catalog/081-hlyastiki-birki-kozha/";
+    const referer = origin + "/catalog/shildy-birdekel-kozha/?utm_source=yandex&utm_medium=cpc&utm_campaign=leather_tags_dec26&yclid=abc-123&etext=qa&utm_term=&utm_content=&match_type=";
+    await page.goto(sample, { referer });
+    assert.equal(requests.length, 0);
+    await allow(page);
+    assert.equal(page.url(), sample);
+    assert.deepEqual((await calls(page, "hit")).map(call => call[2]), [
+      sample + "?utm_source=yandex&utm_medium=cpc&utm_campaign=leather_tags_dec26&yclid=abc-123"
+    ]);
+    await page.goto(sample, { referer });
+    await page.waitForFunction(() => window.__ymCalls?.length);
+    assert.equal((await calls(page, "hit"))[0][2], sample);
+    await context.close();
+  });
+
+  await check("foreign, duplicate and private referrers cannot supply campaign data", async () => {
+    const query = "/catalog/?utm_source=yandex&utm_medium=cpc&yclid=test";
+    for (const referer of ["https://example.org" + query, origin + query + "&yclid=two", origin + query + "&email=private"]) {
+      const { context, page } = await setup();
+      await page.goto(indexUrl, { referer });
+      await allow(page);
+      assert.equal((await calls(page, "hit"))[0][2], indexUrl);
+      await context.close();
+    }
+  });
+
   await check("unknown or personal query: no tag request", async () => {
     const { context, page, requests } = await setup();
     await page.goto(`${indexUrl}?email=private-sentinel%40example.test`);
