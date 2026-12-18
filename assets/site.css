@@ -2675,3 +2675,27 @@ html:has(body.catalog-modern){scroll-padding-top:0;scroll-behavior:auto}
 .catalog-modern .catalog-product-card .catalog-product-body{display:flex;flex-direction:column;flex:1}
 @media(hover:hover){.catalog-modern .catalog-product-card:hover{transform:translateY(-3px);box-shadow:0 12px 24px #38251012}}
 @media(prefers-reduced-motion:reduce){.catalog-modern .catalog-product-card{transition:none;transform:none}}
+
+
+/* UX: keep controls reachable and preserve existing palette and layout. */
+.product-guide-link{margin:16px 0}
+.product-guide-link a{text-decoration:underline;text-underline-offset:3px;color:var(--accent-dark)}
+:where(body:not(.home-modern):not(.catalog-modern):not(.kapholder-landing):not(.notebook-landing)) .product-facts span{color:#665b51}
+.enquiry-manual-copy{display:block;width:100%;min-height:150px;margin-top:8px;font:inherit}
+.enquiry-status{white-space:pre-wrap;overflow-wrap:anywhere}
+body.has-enquiry-dock:has(.analytics-choice:not([hidden])) .enquiry-dock{display:none}
+body.has-enquiry-dock:has(.analytics-choice:not([hidden])) .analytics-choice.analytics-choice{bottom:12px}
+body.has-enquiry-dock:has(.analytics-choice:not([hidden])){padding-bottom:0}
+.nav-mobile-panel{max-height:calc(100dvh - 100px);overflow:auto}
+.nav-mobile-panel a:focus-visible,.site-search-mobile-button:focus-visible{outline:2px solid var(--accent-dark);outline-offset:-2px}
+@media(min-width:821px) and (max-width:1180px){
+  .nav .nav-links{gap:12px}
+  .nav .nav-links a{font-size:.73rem;letter-spacing:.025em}
+  .nav{gap:12px;padding-inline:16px}
+}
+@media(max-width:820px){
+  .nav .site-search-button{display:inline-flex;position:absolute;right:64px;top:50%;transform:translateY(-50%);width:40px;height:40px}
+  .nav .nav-toggle{width:44px;height:44px;right:12px}
+  .nav .brand-logo{width:112px}
+}
+@media(max-width:360px){.nav .brand-logo{width:94px}.nav .site-search-button{right:60px;width:36px}}

@@ -7,15 +7,25 @@
     var groups = Array.from(directory.querySelectorAll('.article-index-group'));
     var filters = Array.from(directory.querySelectorAll('[data-topic]'));
     var topic = 'all';
-    var normalize = function (value) { return value.toLowerCase().replace(/ё/g, 'е').trim(); };
+    function saveDirectory() {
+      history.replaceState(Object.assign({}, history.state, {dinarArticles:{topic:topic, query:search.value}}), '');
+    }
+    function restoreDirectory() {
+      var saved = history.state && history.state.dinarArticles;
+      if (saved && filters.some(function(button){return button.dataset.topic === saved.topic;})) {
+        topic = saved.topic;
+        search.value = saved.query;
+      }
+      filterArticles();
+    }
     function filterArticles() {
-      var terms = normalize(search.value).split(/\s+/).filter(Boolean);
+      var terms = dinarSearchTerms(search.value);
       var count = 0;
       groups.forEach(function (group) {
         var visible = 0;
         group.querySelectorAll('.article-card').forEach(function (card) {
-          var text = normalize(card.textContent);
-          card.hidden = (topic !== 'all' && topic !== group.id) || !terms.every(function (term) { return text.includes(term); });
+          var text = card.textContent + ' ' + (card.dataset.search || '') + ' ' + group.querySelector('h2').textContent;
+          card.hidden = (topic !== 'all' && topic !== group.id) || !dinarSearchMatches(text, terms);
           if (!card.hidden) visible++;
         });
         group.hidden = !visible;
@@ -26,10 +36,11 @@
     }
     tools.hidden = false;
     directory.classList.add('directory-ready');
-    search.addEventListener('input', filterArticles);
-    filters.forEach(function (button) { button.addEventListener('click', function () { topic = button.dataset.topic; filterArticles(); }); });
-    directory.querySelector('#article-search-reset').addEventListener('click', function () { topic = 'all'; search.value = ''; filterArticles(); search.focus(); });
-    filterArticles();
+    search.addEventListener('input', function(){saveDirectory(); filterArticles();});
+    filters.forEach(function (button) { button.addEventListener('click', function () { topic = button.dataset.topic; saveDirectory(); filterArticles(); }); });
+    directory.querySelector('#article-search-reset').addEventListener('click', function () { topic = 'all'; search.value = ''; saveDirectory(); filterArticles(); search.focus(); });
+    window.addEventListener('pageshow', restoreDirectory);
+    restoreDirectory();
   }
   var body = document.querySelector('.article-page .article-body');
   if (!body) return;
@@ -70,6 +81,29 @@
       });
     }
   }
+  if (toc && headings.length >= 5) {
+    toc.id = toc.id || 'article-contents';
+    var summaryControl = toc.querySelector('summary');
+    function returnToContents(){
+      if (summaryControl) { summaryControl.parentElement.open = true; }
+      toc.scrollIntoView({block:'start'});
+      var focusTarget = summaryControl && summaryControl.offsetWidth ? summaryControl : links[0];
+      if (focusTarget) focusTarget.focus({preventScroll:true});
+    }
+    headings.slice(2).forEach(function(heading, index){
+      if (index % 2 !== 0 || !heading.parentNode) return;
+      var jump = document.createElement('button');
+      jump.type = 'button';
+      jump.className = 'article-contents-return';
+      jump.textContent = 'К содержанию';
+      jump.addEventListener('click', returnToContents);
+      heading.before(jump);
+    });
+  }
+  var back = document.createElement('p');
+  back.className = 'article-directory-return';
+  back.innerHTML = '<a href="/articles/">Вернуться к статьям</a>';
+  body.appendChild(back);
   var progress = document.createElement('div');
   progress.className = 'article-reading-progress';
   progress.setAttribute('aria-hidden', 'true');

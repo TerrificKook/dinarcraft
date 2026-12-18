@@ -35,3 +35,25 @@
 .mini-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .mini-text{padding:7px}.mini-name{font-size:13px}.mini-sku{font-size:11px}
 }
+
+
+/* Preserve the tiles, improve the filtered and narrow-screen views. */
+.catalog-enhanced button#reset{background:#fff;color:#51341f;min-height:40px}
+.catalog-enhanced button#reset:disabled{opacity:.55;cursor:default}
+#catalog-empty{padding:18px 0 24px}
+#catalog-empty p{margin-bottom:12px}
+#catalog-empty .card-link{margin-left:8px}
+#results.is-filtered .mini-grid{grid-template-columns:repeat(auto-fill,minmax(min(158px,100%),200px))}
+@media(max-width:700px){
+ .mini-grid,#results.is-filtered .mini-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .mini-text{padding:10px}
+ .catalog-enhanced .preview-controls>button{height:40px}
+ #catalog-empty .card-link{display:block;margin:10px 0 0}
+}
+
+#results.is-filtered .mini-grid:has(> .mini-product:only-child){grid-template-columns:minmax(0,240px)}
+@media(max-width:700px){
+ #results.is-filtered .mini-grid:has(> .mini-product:only-child){grid-template-columns:1fr}
+ #results.is-filtered .mini-grid:has(> .mini-product:only-child) .mini-product{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);align-items:center}
+ #results.is-filtered .mini-grid:has(> .mini-product:only-child) .mini-photo{aspect-ratio:3/4}
+}

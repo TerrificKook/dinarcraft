@@ -22,7 +22,7 @@
     '071': 'плед переноска ремень стяжка',
     '078': 'плед стяжка ремень',
     '063': 'термос напитки чехол',
-    '081': 'бирка бирки хлястик шильд',
+    '081': 'бирка бирки хлястик шильд бирки для сумок одежда упаковка',
     '082': 'держатель бейджа бейдж ID-холдер карта доступа',
     '083': 'бирка для багажа бирка на чемодан багажная бирка адресник для чемодана',
     '084': 'держатель для пропуска на шнурке карта доступа лента на шею',
@@ -88,13 +88,18 @@
     '<button id="reset" type="button">Сбросить</button></div>',
     '<p id="enhanced-status" role="status"></p>',
     '<a class="card-link" id="parts-details" href="/catalog/kozhanaya-furnitura-optom/" hidden>Изготовление кожаных деталей по ТЗ</a>',
-    '<div id="results"></div>'
+    '<div id="results"></div>',
+    '<div id="catalog-empty" hidden><p>Если нужной модели нет, обсудим изготовление по вашему ТЗ.</p><a class="btn" href="/#contacts">Запросить расчёт по ТЗ</a> <a class="card-link" href="/catalog/">Все изделия</a></div>'
   ].join('');
   const search = container.querySelector('#enhanced-search');
   const category = container.querySelector('#category');
   const order = container.querySelector('#order');
   const results = container.querySelector('#results');
   const status = container.querySelector('#enhanced-status');
+  const empty = container.querySelector('#catalog-empty');
+  const directions = Array.from(document.querySelectorAll('main section, main div, section')).find(node =>
+    node.querySelector(':scope > h2')?.textContent.trim() === 'Коммерческие направления'
+  ) || Array.from(document.querySelectorAll('h2')).find(node => node.textContent.trim() === 'Коммерческие направления')?.closest('section');
   const partsDetails = container.querySelector('#parts-details');
   const sectionKeys = sections.map(section => section.id);
   const catalogWords = new Set(cards.flatMap(item => item.searchText.split(' ')));
@@ -106,7 +111,15 @@
     category.append(list);
   }
   addOptions('Разделы каталога', sectionKeys);
-  addOptions('Виды изделий', Array.from(labels.keys()).filter(key => !sectionKeys.includes(key)));
+  const added = new Set(sectionKeys);
+  sectionKeys.forEach(sectionKey => {
+    const keys = groups.map(group => group[0]).filter(key => !added.has(key) &&
+      cards.some(item => item.group === key && item.filters.includes(sectionKey)));
+    if (keys.length) addOptions(labels.get(sectionKey) + ' — виды', keys);
+    keys.forEach(key => added.add(key));
+  });
+  const otherKeys = Array.from(labels.keys()).filter(key => !added.has(key));
+  if (otherKeys.length) addOptions('Другие подборки', otherKeys);
 
   // Keep the static catalogue usable without JS and give native fragment navigation
   // a visible destination after its original sections are hidden.
@@ -144,10 +157,10 @@
     const view = JSON.stringify([query, category.value, order.value]);
     if (view === lastView) return;
     lastView = view;
-    const words = query.split(' ').filter(Boolean);
+    const words = dinarSearchTerms(query);
     const visible = cards.filter(item =>
       (!category.value || item.filters.includes(category.value)) &&
-      words.every(word => item.searchText.includes(word))
+      dinarSearchMatches(item.searchText, words)
     );
     const fragment = document.createDocumentFragment();
     if (order.value === 'sku') {
@@ -160,7 +173,11 @@
     partsDetails.hidden = category.value !== 'furnitura';
     status.textContent = visible.length
       ? 'Показано моделей: ' + visible.length + ' из ' + cards.length
-      : 'Ничего не найдено. Попробуйте другое название или сбросьте фильтр.';
+      : 'Ничего не найдено. Попробуйте сократить запрос или сбросить фильтры.';
+    empty.hidden = visible.length > 0;
+    container.querySelector('#reset').disabled = !query && !category.value && order.value === 'category';
+    results.classList.toggle('is-filtered', visible.length > 0 && visible.length < 6);
+    if (directions) directions.hidden = Boolean(query) || Boolean(category.value);
   }
 
   function restoreFromUrl() {

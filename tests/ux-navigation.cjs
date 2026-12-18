@@ -1,0 +1,125 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const root = path.resolve(__dirname, "..");
+const origin = process.env.UX_LIVE === "1" ? "https://dinarcraft.ru" : "http://dinar.test";
+const articles = JSON.parse(fs.readFileSync(path.join(root,"assets/search-index.json"),"utf8"));
+const products = articles.filter(entry => entry.type === "product");
+async function setup(browser,width){
+  const context = await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
+  await context.route("**/*",route=>{
+    const url = new URL(route.request().url());
+    if(url.origin !== origin || route.request().method() !== "GET") return route.abort();
+    if(process.env.UX_LIVE === "1") return route.continue();
+    let relative = url.pathname.endsWith("/") ? url.pathname+"index.html" : url.pathname;
+    const file = path.resolve(root,"."+relative);
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)) return route.fulfill({status:404,body:"Not found"});
+    return route.fulfill({path:file});
+  });
+  return context;
+}
+async function deny(page){
+  const consent = page.locator('.analytics-choice button[data-choice="deny"]');
+  if(await consent.count() && await consent.isVisible()) await consent.click();
+}
+async function checkProducts(browser){
+  const context = await setup(browser,1440);
+  let page = await context.newPage();
+  const errors = [];
+  page.on("pageerror",error=>errors.push(String(error)));
+  for (const product of products) {
+    await page.goto(origin+product.url,{waitUntil:"domcontentloaded"});
+    await deny(page);
+    const button = page.locator('a[href="/#contacts"],a[href="#contacts"]').filter({hasText:/расч[её]т|рассчитать|обсудить/i}).first();
+    await button.click();
+    const dialog = page.locator("dialog.enquiry-dialog");
+    assert.ok(await dialog.isVisible(),product.sku);
+    assert.ok((await dialog.locator(".enquiry-context").textContent()).includes(product.sku),product.sku);
+    const mail = decodeURIComponent(await dialog.locator(".enquiry-email").getAttribute("href"));
+    assert.ok(mail.includes(product.url) && mail.includes("Количество:"),product.sku);
+    assert.ok((await dialog.locator(".enquiry-copy").textContent()).includes("запрос"));
+    const telegram = new URL(await dialog.locator('a[href^="https://t.me/"]').getAttribute("href"));
+    assert.ok(telegram.searchParams.get("text").includes(product.sku));
+    await dialog.locator(".enquiry-close").click();
+    assert.ok(await page.locator('.nav-links a[href="/reviews/"]').count());
+  }
+  assert.deepEqual(errors,[]);
+  console.log("PASS all",products.length,"product enquiry flows and menus");
+  await context.close();
+}
+async function checkNavigation(browser,width){
+  const context = await setup(browser,width);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror",error=>errors.push(String(error)));
+  await page.goto(origin+"/");
+  if(process.env.UX_LIVE==="1"){
+    await page.locator(".analytics-choice").waitFor();
+    assert.equal(await page.locator(".enquiry-dock").isVisible(),false);
+    await deny(page);
+    assert.equal(await page.locator(".enquiry-dock").isVisible(),true);
+  }
+  const header = page.locator(".nav");
+  assert.ok(await header.locator(".site-search-button").isVisible());
+  await header.locator(".site-search-button").click();
+  await page.locator("#site-search-input").fill("бирки для сумок");
+  await page.locator('.site-search-result[href*="/081-"]').waitFor();
+  await page.keyboard.press("Escape");
+  if(width<820){
+    await header.locator(".nav-toggle").click();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    assert.equal(await header.locator(".nav-toggle").evaluate(el=>document.activeElement===el),true);
+  }
+  await page.goto(origin+"/catalog/");
+  const q = page.locator("#enhanced-search");
+  await q.fill("бирки для сумок");
+  assert.ok(await page.locator('.mini-product[href*="/081-"]').count());
+  await q.fill("неизвестныйтовар");
+  assert.ok(await page.locator("#catalog-empty").isVisible());
+  await page.locator("#reset").click();
+  await page.locator("#category").selectOption("birki");
+  await page.locator('.mini-product[href*="/081-"]').click();
+  await page.locator(".page-hero a").filter({hasText:"К разделу каталога"}).click();
+  await page.waitForURL("**/catalog/#birki");
+  assert.equal(await page.locator("#category").inputValue(),"birki");
+  const cols=await page.locator(".mini-grid").first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  if(width<701) assert.equal(cols,1); // The only matching card uses the whole row.
+  await page.goto(origin+"/articles/");
+  const search = page.locator("#article-search");
+  await search.fill("стоимость");
+  assert.ok((await page.locator(".article-card:visible").count())>=2);
+  await search.fill("тиснение");
+  assert.ok(await page.locator('.article-card[href*="brendirovanie-izdeliy"]:visible').count());
+  await search.fill("бирки");
+  await page.locator('.article-card[href*="birki-dlya-sumok"]:visible').click();
+  await page.locator(".article-directory-return a").click();
+  await page.waitForURL("**/articles/");
+  assert.equal(await page.locator("#article-search").inputValue(),"бирки");
+  assert.equal(await page.locator(".article-card:visible").count(),1);
+  await page.goto(origin+"/articles/brendirovanie-izdeliy-iz-naturalnoy-kozhi/");
+  if(width<1001){
+    const jump = page.locator(".article-contents-return").first();
+    await jump.click();
+    assert.equal(await page.locator(".article-toc-disclosure").evaluate(el=>el.open),true);
+    await page.locator('.article-toc a[href="#kozha"]').click();
+    await page.waitForTimeout(500);
+    assert.equal(new URL(page.url()).hash,"#kozha");
+  }
+  for(const route of ["/","/catalog/","/catalog/081-hlyastiki-birki-kozha/","/articles/","/services/","/cooperation/"]){
+    await page.goto(origin+route);
+    await deny(page);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),route+" at "+width);
+  }
+  assert.deepEqual(errors,[]);
+  console.log("PASS search, history, mobile catalog/TOC and no overflow",width);
+  await context.close();
+}
+(async()=>{
+  const browser = await chromium.launch({channel:"chrome",headless:true});
+  try {
+    await Promise.all([checkProducts(browser),...([320,390,820,1024,1440].map(width=>checkNavigation(browser,width)))]);
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

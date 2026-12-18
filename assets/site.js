@@ -7,6 +7,52 @@ function normalizeDinarSearch(value) {
     .trim();
 }
 
+// The same query vocabulary is used by the global search and both directories.
+function dinarSearchTerms(value) {
+  return normalizeDinarSearch(value).split(' ').filter(function(word){
+    return word && !/^(?:в|на|для|с|по|из|и|к|от|арт|артикул)$/.test(word);
+  });
+}
+
+function dinarSearchWord(word) {
+  if (/^(бирк|бироч)/.test(word)) return 'бирк';
+  if (/^(сумк|сумоч|сумок)/.test(word)) return 'сумк';
+  if (/^(цен|стоимост|дорог|дороже)/.test(word)) return 'стоимост';
+  if (/^тиснен/.test(word)) return 'тиснен';
+  if (/^логотип/.test(word)) return 'логотип';
+  if (/^ежедневник/.test(word)) return 'ежедневник';
+  if (/^очечник/.test(word)) return 'очечник';
+  if (/^капхолдер/.test(word)) return 'капхолдер';
+  if (/^рем(ень|н)/.test(word)) return 'ремн';
+  if (/^руч(к|ек)/.test(word)) return 'ручк';
+  if (/^кожан/.test(word)) return 'кожан';
+  return word;
+}
+
+function dinarSearchMatches(text, terms) {
+  var words = normalizeDinarSearch(text).split(' ').map(dinarSearchWord);
+  return terms.every(function(term){
+    var normalized = dinarSearchWord(term);
+    return words.some(function(word){ return word.indexOf(normalized) !== -1; });
+  });
+}
+
+// Share the public search index between consumers on the same page. Retry after a failure.
+var dinarIndexRequest;
+function loadDinarSearchIndex() {
+  if (!dinarIndexRequest) {
+    dinarIndexRequest = fetch('/assets/search-index.json', {credentials:'same-origin'})
+      .then(function(response){
+        if (!response.ok) throw new Error('Search index request failed');
+        return response.json();
+      }).then(function(data){
+        if (!Array.isArray(data)) throw new Error('Invalid search index');
+        return data;
+      }).catch(function(error){ dinarIndexRequest = null; throw error; });
+  }
+  return dinarIndexRequest;
+}
+
 (function(){
   var nav = document.querySelector('.nav');
   if (!nav || nav.querySelector('.nav-toggle')) return;
@@ -57,6 +103,7 @@ function normalizeDinarSearch(value) {
   function openMenu(){
     window.clearTimeout(menuTimer);
     panel.hidden = false;
+    panel.inert = false;
     button.setAttribute('aria-expanded', 'true');
     button.setAttribute('aria-label', closeLabel);
     nextFrame(function(){
@@ -67,6 +114,7 @@ function normalizeDinarSearch(value) {
   function closeMenu(){
     window.clearTimeout(menuTimer);
     panel.classList.remove('is-open');
+    panel.inert = true;
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-label', openLabel);
     menuTimer = window.setTimeout(function(){
@@ -93,7 +141,7 @@ function normalizeDinarSearch(value) {
     if (!panel.hidden && !nav.contains(event.target)) closeMenu();
   });
   document.addEventListener('keydown', function(event){
-    if (event.key === 'Escape' && !panel.hidden) closeMenu();
+    if (event.key === 'Escape' && !panel.hidden) { closeMenu(); button.focus(); }
   });
 
   var catalogLink = nav.querySelector('.nav-links a[href="/catalog/"]');
@@ -143,7 +191,6 @@ function normalizeDinarSearch(value) {
   var nav = document.querySelector('.nav');
   if (!nav || nav.querySelector('.site-search-button')) return;
 
-  var indexUrl = '/assets/search-index.json';
   var resultLimit = 12;
   var searchIndex = null;
   var indexPromise = null;
@@ -227,16 +274,12 @@ function normalizeDinarSearch(value) {
     if (searchIndex) return Promise.resolve(searchIndex);
     if (indexPromise) return indexPromise;
 
-    indexPromise = fetch(indexUrl, { credentials: 'same-origin' })
-      .then(function(response){
-        if (!response.ok) throw new Error('Search index request failed');
-        return response.json();
-      })
+    indexPromise = loadDinarSearchIndex()
       .then(function(data){
         if (!Array.isArray(data)) throw new Error('Search index format is invalid');
         searchIndex = data.map(prepareEntry);
         return searchIndex;
-      });
+      }).catch(function(error){ indexPromise = null; throw error; });
 
     return indexPromise;
   }
@@ -251,7 +294,7 @@ function normalizeDinarSearch(value) {
   }
 
   function scoreEntry(entry, query, tokens){
-    if (!tokens.every(function(token){ return entry._all.indexOf(token) !== -1; })) return 0;
+    if (!dinarSearchMatches(entry._all, tokens)) return 0;
 
     var fields = entry._search;
     var score = 1;
@@ -304,7 +347,8 @@ function normalizeDinarSearch(value) {
       return;
     }
 
-    var tokens = normalizedQuery.split(' ');
+    var tokens = dinarSearchTerms(normalizedQuery);
+    if (!tokens.length) { makeMessage('Уточните название изделия или артикул.', false); return; }
     var matches = searchIndex.map(function(entry){
       return {
         entry: entry,
@@ -319,7 +363,7 @@ function normalizeDinarSearch(value) {
     }).slice(0, resultLimit);
 
     if (!matches.length) {
-      makeMessage('Ничего не найдено.', true);
+      makeMessage('Ничего не найдено. Попробуйте сократить запрос или уточнить название изделия.', true);
       return;
     }
 
@@ -429,12 +473,12 @@ function normalizeDinarSearch(value) {
   dialog.setAttribute('aria-labelledby', 'enquiry-title');
   dialog.innerHTML = '<button type="button" class="enquiry-close" aria-label="Закрыть контакты">×</button>' +
     '<h2 id="enquiry-title">Обсудить заказ</h2><p class="enquiry-context"></p>' +
-    '<p>Укажите количество, пожелания к материалу и логотипу, город доставки и желаемый срок.</p>' +
+    '<p class="enquiry-instructions">Укажите количество, пожелания к материалу и логотипу, город доставки и желаемый срок.</p>' +
     '<div class="enquiry-links"><a href="https://t.me/mrdinar" target="_blank" rel="noopener">Написать в Telegram</a>' +
     '<a href="https://max.ru/u/f9LHodD0cOKdKxpZWRTf6opqWFE4_FBbFln83YGEvx6yfmukrq7u5bdn0Wg" target="_blank" rel="noopener">Написать в MAX</a>' +
     '<a class="enquiry-email" href="mailto:b2b@dinarcraft.ru">Написать на email</a>' +
     '<a href="tel:+79958815095">Позвонить: +7 (995) 881-50-95</a></div>' +
-    '<button type="button" class="enquiry-copy">Скопировать товар и ссылку</button><p class="enquiry-status" role="status"></p>';
+    '<button type="button" class="enquiry-copy">Скопировать товар и ссылку</button><p class="enquiry-status ym-hide-content" role="status"></p>';
   document.body.appendChild(dialog);
   var dock = document.createElement('div');
   dock.className = 'enquiry-dock';
@@ -450,20 +494,32 @@ function normalizeDinarSearch(value) {
   function open(source){
     trigger = source;
     var card = source.closest('.catalog-product-card');
-    var title = card ? card.querySelector('h3').textContent.trim() : document.querySelector('h1').textContent.trim();
+    var heading = document.querySelector('h1');
+    var title = card ? card.querySelector('h3').textContent.trim() : heading ? heading.textContent.trim() : 'Заказ DINAR handmade';
     var link = card ? card.querySelector('a[href^="/catalog/"]') : null;
     var canonical = document.querySelector('link[rel="canonical"]');
     var url = link ? 'https://dinarcraft.ru' + link.getAttribute('href') : (canonical ? canonical.href : location.href.split('#')[0]);
-    var sku = card && card.querySelector('.catalog-product-meta span');
-    if (sku) title += ' · ' + sku.textContent.trim();
+    var skuLabel = card && card.querySelector('.catalog-product-meta span');
+    var productPath = new URL(url, location.origin).pathname.match(/^\/catalog\/([0-9]{3}|wb[a-z0-9]+)-/i);
+    var factLabel = Array.from(document.querySelectorAll('.product-facts span')).find(function(label){
+      return label.textContent.trim() === 'Артикул';
+    });
+    var sku = skuLabel ? skuLabel.textContent.trim().replace(/^Артикул:\s*/i, '') :
+      factLabel && factLabel.nextElementSibling ? factLabel.nextElementSibling.textContent.trim() : productPath && productPath[1];
+    if (sku) title += ' · Артикул ' + sku;
     var item = title + '\n' + url;
-    var fittings = source.getAttribute('data-batch-enquiry') === 'fittings';
-    var dimensions = fittings ? '\nРазмеры детали:\nСпособ крепления:' : '';
-    var message = item + '\n\nКоличество:' + dimensions + '\nМатериал и цвет:\nЛоготип:\nГород доставки:\nЖелаемая дата получения:';
-    var batchEnquiry = source.hasAttribute('data-batch-enquiry');
-    brief = batchEnquiry ? message : item;
-    telegram.href = batchEnquiry ? telegramUrl + '?text=' + encodeURIComponent(message) : telegramUrl;
-    copyButton.textContent = batchEnquiry ? 'Скопировать запрос для мессенджера' : 'Скопировать товар и ссылку';
+    var fittings = source.getAttribute('data-batch-enquiry') === 'fittings' ||
+      /бирк|хлястик|шильд|фурнитур|ручки для сум|ручка для сум/i.test(title);
+    var straps = /ремень|ремни|стяжк|переноск/i.test(title);
+    var notebooks = /блокнот|ежедневник/i.test(title);
+    var dimensions = fittings ? '\nРазмеры детали:\nСпособ крепления:' :
+      straps ? '\nДлина и ширина:\nТип крепления:' :
+      notebooks ? '\nФормат:\nБумажный блок:' : '\nРазмеры и исполнение:';
+    var message = 'Здравствуйте! Прошу рассчитать партию.\n' + item +
+      '\n\nКоличество:' + dimensions + '\nМатериал и цвет:\nЛоготип:\nГород доставки:\nЖелаемая дата получения:';
+    brief = message;
+    telegram.href = telegramUrl + '?text=' + encodeURIComponent(message);
+    copyButton.textContent = 'Скопировать запрос для мессенджера';
     dialog.querySelector('.enquiry-context').textContent = title;
     dialog.querySelector('.enquiry-email').href = 'mailto:b2b@dinarcraft.ru?subject=' + encodeURIComponent('Расчёт: ' + title) + '&body=' + encodeURIComponent(message);
     dialog.querySelector('.enquiry-status').textContent = '';
@@ -474,7 +530,7 @@ function normalizeDinarSearch(value) {
   document.addEventListener('click', function(event){
     var a = event.target.closest('a[href]');
     if (!a || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    if (!/^\/?#contacts$/.test(a.getAttribute('href')) || !/расч[её]т|обсудить/i.test(a.textContent)) return;
+    if (!/^\/?#contacts$/.test(a.getAttribute('href')) || !/расч[её]т|рассчитать|обсудить/i.test(a.textContent)) return;
     event.preventDefault(); open(a);
   });
   dialog.querySelector('.enquiry-close').addEventListener('click', function(){dialog.close();});
@@ -482,8 +538,17 @@ function normalizeDinarSearch(value) {
   dialog.addEventListener('close', function(){if(trigger)trigger.focus();});
   copyButton.addEventListener('click', function(){
     var status=dialog.querySelector('.enquiry-status');
-    if (!navigator.clipboard || !navigator.clipboard.writeText) {status.textContent=brief;return;}
-    navigator.clipboard.writeText(brief).then(function(){status.textContent='Текст скопирован. Вставьте его в сообщение.';},function(){status.textContent=brief;});
+    function manualCopy(){
+      var field = document.createElement('textarea');
+      field.className = 'enquiry-manual-copy ym-disable-keys ym-hide-content';
+      field.readOnly = true;
+      field.setAttribute('aria-label', 'Текст запроса');
+      field.value = brief;
+      status.replaceChildren(document.createTextNode('Выделите и скопируйте запрос вручную.'), field);
+      field.focus(); field.select();
+    }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) { manualCopy(); return; }
+    navigator.clipboard.writeText(brief).then(function(){status.textContent='Текст скопирован. Вставьте его в сообщение.';},manualCopy);
   });
 })();
 
@@ -510,3 +575,66 @@ function normalizeDinarSearch(value) {
 
 // First-party consent controller; the counter loads only after explicit consent.
 (function(){if(document.querySelector('script[data-dinar-consent]'))return;var s=document.createElement("script");s.dataset.dinarConsent="1";s.src="/assets/consent-metrika.js?v=20261216-source";document.head.appendChild(s);})();
+
+// Remember navigation from a directory in this tab, without publishing private search text.
+(function(){
+  var path = location.pathname;
+  var directory = path === '/catalog/' || path === '/articles/';
+  var key = 'dinarDirectoryReturn';
+  function readReturn(){
+    try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (_) { return null; }
+  }
+  if (directory) {
+    document.addEventListener('click', function(event){
+      var link = event.target.closest('a[href]');
+      if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target === '_blank') return;
+      var destination = new URL(link.href);
+      if (destination.origin !== location.origin || !destination.pathname.startsWith(path) || destination.pathname === path) return;
+      try {
+        sessionStorage.setItem(key, JSON.stringify({from:location.href, to:destination.pathname, scroll:window.scrollY}));
+      } catch (_) {}
+    });
+    window.addEventListener('pageshow', function(){
+      var saved = readReturn();
+      if (saved && saved.from === location.href && saved.to !== path) {
+        requestAnimationFrame(function(){
+          window.scrollTo({top:saved.scroll, behavior:'instant'});
+          try { sessionStorage.removeItem(key); } catch (_) {}
+        });
+      }
+    });
+    return;
+  }
+  var saved = readReturn();
+  if (!saved || saved.to !== path || !document.referrer || history.length < 2) return;
+  var ref = new URL(document.referrer);
+  var from = new URL(saved.from);
+  if (ref.origin !== location.origin || from.origin !== location.origin || ref.pathname !== from.pathname) return;
+  document.addEventListener('click', function(event){
+    var link = event.target.closest('main a[href], .article-breadcrumbs a[href], .page-hero a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var target = new URL(link.href);
+    if (target.origin !== location.origin || target.pathname !== from.pathname) return;
+    if (!/назад|к разделу каталога|вернуться|к статьям/i.test(link.textContent)) return;
+    event.preventDefault();
+    history.back();
+  });
+})();
+
+// Keep keyboard-focused controls clear of the sticky header and bottom panels.
+document.addEventListener('focusin', function(event){
+  var target = event.target;
+  if (!target.matches(':focus-visible') || target.closest('.nav, .analytics-choice, .enquiry-dock, dialog, .site-search-overlay')) return;
+  requestAnimationFrame(function(){
+    var rect = target.getBoundingClientRect();
+    var header = document.querySelector('.nav');
+    var top = header ? header.getBoundingClientRect().bottom + 8 : 8;
+    var bottom = window.innerHeight - 8;
+    document.querySelectorAll('.analytics-choice:not([hidden]), .enquiry-dock').forEach(function(panel){
+      var bounds = panel.getBoundingClientRect();
+      if (bounds.height && rect.right > bounds.left && rect.left < bounds.right) bottom = Math.min(bottom, bounds.top - 8);
+    });
+    if (rect.bottom > bottom) window.scrollBy({top:rect.bottom-bottom, behavior:'instant'});
+    else if (rect.top < top) window.scrollBy({top:rect.top-top, behavior:'instant'});
+  });
+});
