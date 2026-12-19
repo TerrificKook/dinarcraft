@@ -6,7 +6,7 @@ function loadViewer() {
       const script = document.createElement("script");
       script.type = "module";
       script.src = "/assets/model-viewer-4.4.0.min.js";
-      script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
+      script.integrity = "sha384-93T5SVWsYQGwu1A4Nm1pVg4w47p9+hZGhw99BvMMKnG7FBh5ta6nkeMXsOpCe8rY";
       script.crossOrigin = "anonymous";
       script.referrerPolicy = "no-referrer";
       script.addEventListener("load", resolve, { once: true });
