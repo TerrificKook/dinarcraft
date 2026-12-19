@@ -18,17 +18,6 @@
     ['birki', 'Бирки и хлястики', '081'],
     ['bagazhnye-birki', 'Багажные бирки', '083']
   ];
-  const synonyms = {
-    '073': 'капхолдер для стакана',
-    '071': 'плед переноска ремень стяжка',
-    '078': 'плед стяжка ремень',
-    '063': 'термос напитки чехол',
-    '081': 'бирка бирки хлястик шильд бирки для сумок одежда упаковка',
-    '082': 'держатель бейджа бейдж ID-холдер карта доступа',
-    '083': 'бирка для багажа бирка на чемодан багажная бирка адресник для чемодана',
-    '084': 'держатель для пропуска на шнурке карта доступа лента на шею',
-    '086': 'доступ метка ключ'
-  };
   const groupBySku = new Map();
   const labels = new Map();
   groups.forEach(([key, label, skus]) => {
@@ -57,7 +46,7 @@
     const image = card.querySelector('img');
     const title = card.querySelector('h3').textContent.trim();
     const details = Array.from(card.querySelectorAll('.catalog-product-meta span, .catalog-product-body > p, .catalog-product-price span, .catalog-product-price strong, .catalog-product-terms li'), node => node.textContent);
-    const searchText = normalizeDinarSearch([title, image.alt, ...details, labels.get(group), synonyms[sku], group === 'stropa' && /багажн/i.test(title) ? 'чемодан багаж' : ''].join(' '));
+    const searchText = productSearchText(sku, [title, image.alt, ...details, labels.get(group)].join(' '));
 
     const tile = document.createElement('a');
     tile.className = 'mini-product';
@@ -83,7 +72,7 @@
       text.append(amount);
     }
     tile.append(photo, text);
-    return { sku, group, filters, searchText, tile };
+    return { sku, group, filters, searchText, tile, description: card.querySelector('.catalog-product-body > p')?.textContent.trim() };
   });
 
   const container = document.createElement('section');
@@ -110,7 +99,9 @@
   const directions = document.querySelector('.catalog-category-grid')?.closest('section');
   const partsDetails = container.querySelector('#parts-details');
   const sectionKeys = sections.map(section => section.id);
-  const catalogWords = new Set(cards.flatMap(item => item.searchText.split(' ')));
+  const description = document.createElement('p');
+  description.className = 'single-description';
+  single.before(description);
 
   function addOptions(label, keys) {
     const list = document.createElement('optgroup');
@@ -168,8 +159,7 @@
     const words = dinarSearchTerms(query);
     const visible = cards.filter(item =>
       (!category.value || item.filters.includes(category.value)) &&
-      !(item.group === "bagazhnye-birki" && words.some(w => dinarSearchWord(w) === "ручк")) &&
-      dinarSearchMatches(item.searchText, words)
+      productMatches(item.sku, item.searchText, words)
     );
     const fragment = document.createDocumentFragment();
     if (order.value === 'sku') {
@@ -185,8 +175,12 @@
       : 'Ничего не найдено. Попробуйте сократить запрос или сбросить фильтры.';
     empty.hidden = visible.length > 0;
     single.hidden = visible.length !== 1;
+    description.hidden = single.hidden;
+    results.classList.toggle('one-model', !single.hidden);
     if (!single.hidden) {
       const item = visible[0];
+      description.textContent = item.sku === '081' ?
+        'Бирки с тиснением логотипа. Без отверстий, с отверстиями или с люверсом и шнурком. Возможность изготовления тиража уточним по размерам и креплению.' : item.description || '';
       single.dataset.modelSku = item.sku;
       single.dataset.modelUrl = item.tile.pathname;
       single.dataset.modelName = item.tile.querySelector('.mini-name').textContent;
@@ -198,40 +192,17 @@
   }
 
   function restoreFromUrl() {
-    const [key, options] = location.hash.slice(1).split('?');
-    const params = new URLSearchParams(options);
+    const key = location.hash.slice(1).split('?')[0];
     category.value = labels.has(key) ? key : '';
-    const saved = history.state && history.state.dinarCatalog;
-    search.value = saved && saved.hash === location.hash ? saved.query : params.get('q') || '';
+    search.value = '';
     order.value = new URLSearchParams(location.search).get('order') === 'sku' ? 'sku' : 'category';
     render();
   }
 
-  function updateUrl(pushEntry) {
-    const url = new URL(location.href);
-    const opts = new URLSearchParams();
-    const normalized = normalizeDinarSearch(search.value);
-    // Only public catalogue words can appear in a shared fragment. Other input
-    // stays in this tab's history entry, outside requests and referrers.
-    if (normalized && normalized.length <= 80 && normalized.split(' ').every(word => catalogWords.has(word))) {
-      opts.set('q', normalized);
-    }
-    if (order.value === 'sku') url.searchParams.set('order', 'sku');
-    else url.searchParams.delete('order');
-    const suffix = opts.toString();
-    const currentKey = url.hash.slice(1).split('?')[0];
-    if (category.value || suffix || !currentKey || labels.has(currentKey)) {
-      url.hash = category.value + (suffix ? '?' + suffix : '');
-    }
-    const state = { ...history.state, dinarCatalog: { hash: url.hash, query: search.value } };
-    if (pushEntry && url.href !== location.href) history.pushState(state, '', url);
-    else history.replaceState(state, '', url);
-    render();
-  }
-
-  search.addEventListener('input', () => updateUrl(false));
-  category.addEventListener('change', () => updateUrl(true));
-  order.addEventListener('change', () => updateUrl(false));
+  // Filter in memory. Do not copy user input into links, storage or history.
+  search.addEventListener('input', render);
+  category.addEventListener('change', render);
+  order.addEventListener('change', render);
   empty.querySelector('a[href="/catalog/"]').addEventListener('click', event => {
     event.preventDefault();
     container.querySelector('#reset').click();
@@ -240,11 +211,21 @@
     search.value = '';
     category.value = '';
     order.value = 'category';
-    updateUrl(true);
+    render();
     search.focus();
   });
   window.addEventListener('pageshow', restoreFromUrl);
-  window.addEventListener('popstate', restoreFromUrl);
+  window.addEventListener('pagehide', function(){ search.value = ''; render(); });
   window.addEventListener('hashchange', restoreFromUrl);
   restoreFromUrl();
+  // Same product fields as the header search. Static cards remain the offline fallback.
+  loadDinarSearchIndex().then(entries => {
+    const bySku = new Map(entries.filter(e => e.type === 'product').map(e => [e.sku, e]));
+    cards.forEach(item => {
+      const entry = bySku.get(item.sku);
+      if (entry) item.searchText = productSearchText(item.sku, [entry.title, entry.sku, entry.category, entry.description, entry.keywords].join(' '));
+    });
+    lastView = null;
+    render();
+  }).catch(() => { /* Keep the local card text. */ });
 })();

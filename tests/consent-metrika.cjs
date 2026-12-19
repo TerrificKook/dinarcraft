@@ -13,7 +13,8 @@ const source = fs.readFileSync(modulePath, "utf8");
 const declaration = source.match(/const config = (\{[^\r\n]+\});/);
 assert(declaration, "Site configuration is present");
 const config = vm.runInNewContext(`(${declaration[1]})`);
-assert.equal(config.enabled, true, "Prepared minimal release is enabled locally; publication needs owner approval");
+assert.equal(config.enabled, false, "Production analytics must remain disabled");
+// Exercise the dormant module only in an isolated test.
 const testSource = source.replace("enabled: false", "enabled: true");
 const origin = `https://${config.hosts[0]}`;
 const indexUrl = `${origin}/`;

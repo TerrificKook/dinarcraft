@@ -20,9 +20,9 @@ async function setup(browser,width){
   });
   return context;
 }
-async function deny(page){
-  const consent = page.locator('.analytics-choice button[data-choice="deny"]');
-  if(await consent.count() && await consent.isVisible()) await consent.click();
+async function checkPrivacy(page){
+  assert.equal(await page.locator('.analytics-choice,script[src*="consent-metrika"]').count(),0);
+  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie,typeof window.ym]),[0,0,"","undefined"]);
 }
 async function checkProducts(browser){
   const context = await setup(browser,1440);
@@ -31,7 +31,7 @@ async function checkProducts(browser){
   page.on("pageerror",error=>errors.push(String(error)));
   for (const product of products) {
     await page.goto(origin+product.url,{waitUntil:"domcontentloaded"});
-    await deny(page);
+    await checkPrivacy(page);
     const hero = await page.locator('.product-hero').innerText();
     assert.equal((hero.match(/30\s*000/g) || []).length,product.sku === '087' ? 0 : 1,product.sku);
     const button = page.locator('a[href="/#contacts"],a[href="#contacts"]').filter({hasText:/расч[её]т|рассчитать|обсудить/i}).first();
@@ -47,6 +47,7 @@ async function checkProducts(browser){
     await dialog.locator(".enquiry-close").click();
     assert.ok(await page.locator('.nav-links a[href="/reviews/"]').count());
   }
+  await checkPrivacy(page);
   assert.deepEqual(errors,[]);
   console.log("PASS all",products.length,"product enquiry flows and menus");
   await context.close();
@@ -57,12 +58,8 @@ async function checkNavigation(browser,width){
   const errors = [];
   page.on("pageerror",error=>errors.push(String(error)));
   await page.goto(origin+"/");
-  if(process.env.UX_LIVE==="1"){
-    await page.locator(".analytics-choice").waitFor();
-    assert.equal(await page.locator(".enquiry-dock").isVisible(),false);
-    await deny(page);
-    assert.equal(await page.locator(".enquiry-dock").isVisible(),true);
-  }
+  assert.equal(await page.locator('.analytics-choice').count(),0);
+  assert.ok(await page.locator('.enquiry-dock').isVisible());
   const header = page.locator(".nav");
   assert.ok(await header.locator(".site-search-button").isVisible());
   await header.locator(".site-search-button").click();
@@ -77,7 +74,8 @@ async function checkNavigation(browser,width){
   }
   await page.goto(origin+"/catalog/");
   const q = page.locator("#enhanced-search");
-  for (const [word,expected] of [["брелки",["075","086","087"]],["брелоки",["075","086","087"]],["ручки для сумок",["059","062","067"]],["шильды",["081"]],["капхолдер для стакана",["073"]]]) {
+  await page.evaluate(()=>loadDinarSearchIndex());
+  for (const [word,expected] of [["брелки",["075","086","087"]],["брелоки",["075","086","087"]],["ручки для сумок",["059","062","067"]],["шильды",["081"]],["капхолдер для стакана",["047","069","073"]],["200 кожаных бирок с логотипом",["081"]],["бирки с тиснением",["081"]]]) {
     await q.fill(word);
     assert.deepEqual(await page.locator(".mini-sku").allTextContents(),expected,word);
   }
@@ -114,8 +112,8 @@ async function checkNavigation(browser,width){
   await page.waitForURL(/#brief$/);
   await page.locator(".article-directory-return a").click();
   await page.waitForURL("**/articles/");
-  assert.equal(await page.locator("#article-search").inputValue(),"бирки");
-  assert.equal(await page.locator(".article-card:visible").count(),1);
+  assert.equal(await page.locator("#article-search").inputValue(),"");
+  assert.equal(await page.locator(".article-card:visible").count(),17);
   await page.goto(origin+"/articles/brendirovanie-izdeliy-iz-naturalnoy-kozhi/");
   if(width<1001){
     const jump = page.locator(".article-contents-return").first();
@@ -127,9 +125,10 @@ async function checkNavigation(browser,width){
   }
   for(const route of ["/","/catalog/","/catalog/081-hlyastiki-birki-kozha/","/articles/","/services/","/cooperation/"]){
     await page.goto(origin+route);
-    await deny(page);
+    await checkPrivacy(page);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),route+" at "+width);
   }
+  await checkPrivacy(page);
   assert.deepEqual(errors,[]);
   console.log("PASS search, history, mobile catalog/TOC and no overflow",width);
   await context.close();

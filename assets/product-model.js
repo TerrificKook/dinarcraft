@@ -5,7 +5,7 @@ function loadViewer() {
     viewerReady = new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.type = "module";
-      script.src = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js";
+      script.src = "/assets/model-viewer-4.4.0.min.js";
       script.integrity = "sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p";
       script.crossOrigin = "anonymous";
       script.referrerPolicy = "no-referrer";

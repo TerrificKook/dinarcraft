@@ -62,12 +62,12 @@ async function verify(browser, width) {
     }
     const shared = await context.newPage();
     await shared.goto(page.url());
-    assert.deepEqual(await shared.locator(".mini-sku").allTextContents(), matching);
+    assert.deepEqual(await shared.locator(".mini-sku").allTextContents(), before);
     await shared.close();
     await query.fill("private-input@example.test");
     assert.ok(!decodeURIComponent(page.url()).includes("private-input"));
     await page.reload();
-    assert.equal(await query.inputValue(), "private-input@example.test");
+    assert.equal(await query.inputValue(), "");
 
     await page.locator("#reset").click();
     assert.equal(await category.inputValue(), "");

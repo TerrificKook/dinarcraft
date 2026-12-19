@@ -66,3 +66,13 @@
  .catalog-enhanced .preview-controls>div:nth-child(2){grid-column:1/-1}
  .catalog-enhanced .preview-controls>button#reset{grid-column:auto;align-self:end}
 }
+
+.single-description{max-width:55ch;margin:12px 0;font-size:15px;line-height:1.5}
+@media(min-width:701px){
+ .catalog-enhanced:has(.one-model){display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);column-gap:32px;align-items:start}
+ .catalog-enhanced:has(.one-model)>*{grid-column:1/-1}
+ .catalog-enhanced #results.one-model{grid-column:1;grid-row:span 2}
+ #results.one-model .mini-grid:has(> .mini-product:only-child){grid-template-columns:1fr}
+ .one-model+.single-description{grid-column:2!important;align-self:end;font-size:17px}
+ .one-model~#single-enquiry{grid-column:2!important;justify-self:start}
+}

@@ -7,22 +7,9 @@
     var groups = Array.from(directory.querySelectorAll('.article-index-group'));
     var filters = Array.from(directory.querySelectorAll('[data-topic]'));
     var topic = 'all';
-    try {
-      var pending = sessionStorage.getItem('dinarArticleReturn');
-      if (pending) {
-        sessionStorage.removeItem('dinarArticleReturn');
-        history.replaceState(Object.assign({}, history.state, {dinarArticles:JSON.parse(pending)}), '');
-      }
-    } catch (_) { /* The unfiltered directory remains available. */ }
-    function saveDirectory() {
-      history.replaceState(Object.assign({}, history.state, {dinarArticles:{topic:topic, query:search.value}}), '');
-    }
     function restoreDirectory() {
-      var saved = history.state && history.state.dinarArticles;
-      if (saved && filters.some(function(button){return button.dataset.topic === saved.topic;})) {
-        topic = saved.topic;
-        search.value = saved.query;
-      }
+      search.value = '';
+      topic = 'all';
       filterArticles();
     }
     function filterArticles() {
@@ -43,9 +30,10 @@
     }
     tools.hidden = false;
     directory.classList.add('directory-ready');
-    search.addEventListener('input', function(){saveDirectory(); filterArticles();});
-    filters.forEach(function (button) { button.addEventListener('click', function () { topic = button.dataset.topic; saveDirectory(); filterArticles(); }); });
-    directory.querySelector('#article-search-reset').addEventListener('click', function () { topic = 'all'; search.value = ''; saveDirectory(); filterArticles(); search.focus(); });
+    search.addEventListener('input', function(){filterArticles();});
+    filters.forEach(function (button) { button.addEventListener('click', function () { topic = button.dataset.topic; filterArticles(); }); });
+    directory.querySelector('#article-search-reset').addEventListener('click', function () { topic = 'all'; search.value = ''; filterArticles(); search.focus(); });
+    window.addEventListener('pagehide', restoreDirectory);
     window.addEventListener('pageshow', restoreDirectory);
     restoreDirectory();
   }

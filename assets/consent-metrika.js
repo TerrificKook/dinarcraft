@@ -2,7 +2,7 @@
 
 // Prepared release: publish only after the owner approves the notice and operator.
 (() => {
-  const config = { enabled: true, counterId: 109097580, hosts: ["dinarcraft.ru", "www.dinarcraft.ru"], notice: "/privacy/analytics-consent/", contactGoal: "contact_click", contentGoal: "content_open", contentPaths: ["/catalog/", "/articles/"] };
+  const config = { enabled: false, counterId: 109097580, hosts: ["dinarcraft.ru", "www.dinarcraft.ru"], notice: "/privacy/analytics-consent/", contactGoal: "contact_click", contentGoal: "content_open", contentPaths: ["/catalog/", "/articles/"] };
   if (!config.enabled || !Number.isSafeInteger(config.counterId) ||
       !config.hosts.includes(location.hostname)) return;
   const controllerKey = `__dinarMetrikaConsent${config.counterId}`;
