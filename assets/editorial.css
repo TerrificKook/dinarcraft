@@ -178,3 +178,9 @@ html:has(body.article-page){scroll-padding-top:0;scroll-behavior:auto}
  .article-contents-return:focus-visible{outline:2px solid var(--accent-dark);outline-offset:3px}
  .article-page .article-toc{scroll-margin-top:12px}
 }
+
+.article-page .article-side-cta p{color:#584d44}
+@media(min-width:1001px){
+ .article-page .article-toc{scroll-margin-bottom:100px}
+ body.article-page .enquiry-dock{bottom:var(--article-dock-bottom,20px)}
+}

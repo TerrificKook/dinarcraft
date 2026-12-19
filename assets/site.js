@@ -15,6 +15,10 @@ function dinarSearchTerms(value) {
 }
 
 function dinarSearchWord(word) {
+  if (/^брел(ок|к|оч)/.test(word)) return 'брелок';
+  if (/^шильд/.test(word)) return 'шильд';
+  if (/^стакан/.test(word)) return 'стакан';
+  if (/^чемодан/.test(word)) return 'чемодан';
   if (/^(бирк|бироч)/.test(word)) return 'бирк';
   if (/^(сумк|сумоч|сумок)/.test(word)) return 'сумк';
   if (/^(цен|стоимост|дорог|дороже)/.test(word)) return 'стоимост';
@@ -122,6 +126,9 @@ function loadDinarSearchIndex() {
     }, getMenuDelay());
   }
 
+  nav.addEventListener('focusout', function(e){
+    if (!panel.hidden && e.relatedTarget && !nav.contains(e.relatedTarget)) closeMenu();
+  });
   function toggleMenu(){
     if (panel.hidden || !panel.classList.contains('is-open')) {
       openMenu();
@@ -490,6 +497,12 @@ function loadDinarSearchIndex() {
   var telegram = dialog.querySelector('a[href^="https://t.me/"]');
   var telegramUrl = telegram.href;
   var copyButton = dialog.querySelector('.enquiry-copy');
+  var preview = document.createElement('details');
+  preview.className = 'enquiry-preview ym-hide-content';
+  preview.innerHTML = '<summary>Посмотреть текст запроса</summary><p></p>';
+  var maxLink = dialog.querySelector('a[href^="https://max.ru/"]');
+  maxLink.before(preview, copyButton, dialog.querySelector('.enquiry-status'));
+  maxLink.textContent = 'Открыть MAX и вставить запрос';
   var trigger, brief;
   function open(source){
     trigger = source;
@@ -499,13 +512,22 @@ function loadDinarSearchIndex() {
     var link = card ? card.querySelector('a[href^="/catalog/"]') : null;
     var canonical = document.querySelector('link[rel="canonical"]');
     var url = link ? 'https://dinarcraft.ru' + link.getAttribute('href') : (canonical ? canonical.href : location.href.split('#')[0]);
+    var service = source.closest('.article-card') && location.pathname === '/services/' ?
+      source.closest('.article-card').querySelector('h2') : null;
+    if (service) title = service.textContent.trim();
+    if (source.dataset.customBrief) title = 'Изготовление бирок по моему ТЗ';
+    if (source.closest('#catalog-empty')) title = 'Изготовление по моему ТЗ';
+    if (source.dataset.modelUrl) {
+      url = new URL(source.dataset.modelUrl, location.origin).href;
+      title = source.dataset.modelName;
+    }
     var skuLabel = card && card.querySelector('.catalog-product-meta span');
     var productPath = new URL(url, location.origin).pathname.match(/^\/catalog\/([0-9]{3}|wb[a-z0-9]+)-/i);
     var factLabel = Array.from(document.querySelectorAll('.product-facts span')).find(function(label){
       return label.textContent.trim() === 'Артикул';
     });
-    var sku = skuLabel ? skuLabel.textContent.trim().replace(/^Артикул:\s*/i, '') :
-      factLabel && factLabel.nextElementSibling ? factLabel.nextElementSibling.textContent.trim() : productPath && productPath[1];
+    var sku = source.dataset.modelSku || (skuLabel ? skuLabel.textContent.trim().replace(/^Артикул:?\s*/i, '') :
+      factLabel && factLabel.nextElementSibling ? factLabel.nextElementSibling.textContent.trim() : productPath && productPath[1]);
     if (sku) title += ' · Артикул ' + sku;
     var item = title + '\n' + url;
     var fittings = source.getAttribute('data-batch-enquiry') === 'fittings' ||
@@ -515,15 +537,23 @@ function loadDinarSearchIndex() {
     var dimensions = fittings ? '\nРазмеры детали:\nСпособ крепления:' :
       straps ? '\nДлина и ширина:\nТип крепления:' :
       notebooks ? '\nФормат:\nБумажный блок:' : '\nРазмеры и исполнение:';
+    if (service) dimensions = /Тиснение/.test(title) ? '\nРазмер оттиска:\nМакет:' : '\nРазмеры и техническое задание:';
+    if (sku === '066') dimensions = '\nДлина и ширина стяжки:\nТип крепления:';
+    if (source.closest('#catalog-empty')) dimensions = '\nКакое изделие нужно:\nРазмеры и исполнение:';
     var message = 'Здравствуйте! Прошу рассчитать партию.\n' + item +
-      '\n\nКоличество:' + dimensions + '\nМатериал и цвет:\nЛоготип:\nГород доставки:\nЖелаемая дата получения:';
+      (sku === '066' ? '\n\nКоличество комплектов:' : '\n\nКоличество:') + dimensions + '\nМатериал и цвет:\nЛоготип:\nГород доставки:\nЖелаемая дата получения:';
     brief = message;
+    preview.open = false;
+    preview.querySelector('p').textContent = message;
+    dialog.querySelector('.enquiry-instructions').textContent =
+      'Расчёт подготовит мастерская. В Telegram и письме дополните черновик. Для MAX сначала скопируйте запрос.';
     telegram.href = telegramUrl + '?text=' + encodeURIComponent(message);
     copyButton.textContent = 'Скопировать запрос для мессенджера';
     dialog.querySelector('.enquiry-context').textContent = title;
     dialog.querySelector('.enquiry-email').href = 'mailto:b2b@dinarcraft.ru?subject=' + encodeURIComponent('Расчёт: ' + title) + '&body=' + encodeURIComponent(message);
     dialog.querySelector('.enquiry-status').textContent = '';
     dialog.showModal();
+    dialog.scrollTop = 0;
     dialog.querySelector('.enquiry-close').focus();
   }
   dock.querySelector('button').addEventListener('click', function(){ open(this); });
@@ -591,7 +621,7 @@ function loadDinarSearchIndex() {
       var destination = new URL(link.href);
       if (destination.origin !== location.origin || !destination.pathname.startsWith(path) || destination.pathname === path) return;
       try {
-        sessionStorage.setItem(key, JSON.stringify({from:location.href, to:destination.pathname, scroll:window.scrollY}));
+        sessionStorage.setItem(key, JSON.stringify({from:location.href, to:destination.pathname, scroll:window.scrollY, selection:path === "/articles/" && history.state?.dinarArticles}));
       } catch (_) {}
     });
     window.addEventListener('pageshow', function(){
@@ -610,12 +640,21 @@ function loadDinarSearchIndex() {
   var ref = new URL(document.referrer);
   var from = new URL(saved.from);
   if (ref.origin !== location.origin || from.origin !== location.origin || ref.pathname !== from.pathname) return;
+  var categoryBack = document.querySelector('.product-hero .btn.secondary');
+  if (categoryBack && /К капхолдерам|К багажным биркам/.test(categoryBack.textContent)) {
+    categoryBack.textContent = 'Назад к результатам';
+  }
   document.addEventListener('click', function(event){
     var link = event.target.closest('main a[href], .article-breadcrumbs a[href], .page-hero a[href]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     var target = new URL(link.href);
     if (target.origin !== location.origin || target.pathname !== from.pathname) return;
-    if (!/назад|к разделу каталога|вернуться|к статьям/i.test(link.textContent)) return;
+    if (!/назад|к разделу каталога|вернуться|к статьям|к каталогу/i.test(link.textContent)) return;
+    if (from.pathname === '/articles/') {
+      // A section link adds history entries. Navigate directly to the saved directory.
+      try { sessionStorage.setItem('dinarArticleReturn', JSON.stringify(saved.selection || {})); } catch (_) {}
+      return;
+    }
     event.preventDefault();
     history.back();
   });

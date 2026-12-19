@@ -2699,3 +2699,31 @@ body.has-enquiry-dock:has(.analytics-choice:not([hidden])){padding-bottom:0}
   .nav .brand-logo{width:112px}
 }
 @media(max-width:360px){.nav .brand-logo{width:94px}.nav .site-search-button{right:60px;width:36px}}
+
+/* Keep controls above page content while navigating and reading. */
+body > section.analytics-choice.analytics-choice{background:#fff}
+.nav-mobile-panel li:has(>a[href^="https://t.me/"]){border-top:1px solid #d5c9b9;margin-top:6px;padding-top:6px}
+.enquiry-preview summary{cursor:pointer;text-decoration:underline;padding:6px 0}
+.enquiry-preview p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.enquiry-links .enquiry-copy{text-align:left;min-height:44px}
+.enquiry-links .enquiry-status:empty{display:none}
+.enquiry-links .enquiry-status{margin:0}
+dialog.product-lightbox:not([open]){display:none}
+dialog.product-lightbox[open]{margin:0;max-width:none;max-height:none;width:100%;height:100%;border:0}
+dialog.product-lightbox::backdrop{background:transparent}
+.product-gallery-grid figure[aria-pressed=true]{outline:3px solid #865837;outline-offset:1px}
+.hm-capabilities-copy>p,.hm-equipment small,.hm-equipment span{color:#5b4b3b}
+.hm-page-nav a,.product-facts div>span{font-size:max(.77rem,12px)}
+header.page-hero.product-hero{min-height:0;padding-block:54px 46px}
+main>section.product-detail{padding-top:38px}
+.product-hero .breadcrumbs{margin-bottom:20px}
+.product-hero .contact-actions{margin-top:24px}
+@media(max-width:820px){
+ header.page-hero.product-hero{padding-block:26px 28px}
+ header.product-hero .eyebrow{margin-bottom:12px}
+ header.product-hero h1{font-size:clamp(2rem,9.3vw,3rem);margin-block:12px}
+ header.product-hero p{margin-top:12px}
+ header.product-hero .contact-actions{margin-top:16px;gap:8px}
+ main>section.product-detail{padding-top:20px}
+ .hm-page-nav a{font-size:12px}
+}

@@ -57,3 +57,12 @@
  #results.is-filtered .mini-grid:has(> .mini-product:only-child) .mini-product{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);align-items:center}
  #results.is-filtered .mini-grid:has(> .mini-product:only-child) .mini-photo{aspect-ratio:3/4}
 }
+
+.mini-price{display:block;color:#51341f;margin-top:6px;font-size:14px;line-height:1.35}
+.catalog-enhanced .mini-sku{font-size:12px}
+.catalog-thumbnails .page-hero .catalog-minimum{display:block;color:#594737;font-size:14px;margin:6px 0 0}
+#single-enquiry{margin:0 0 16px}
+@media(max-width:700px){
+ .catalog-enhanced .preview-controls>div:nth-child(2){grid-column:1/-1}
+ .catalog-enhanced .preview-controls>button#reset{grid-column:auto;align-self:end}
+}

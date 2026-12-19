@@ -2,9 +2,10 @@
   var galleries = document.querySelectorAll('.product-gallery');
   if (!galleries.length) return;
 
-  var lightbox = document.createElement('div');
+  var lightbox = document.createElement('dialog');
   lightbox.className = 'product-lightbox';
-  lightbox.hidden = true;
+  lightbox.setAttribute('aria-label', 'Увеличенное фото');
+  var opener;
   lightbox.innerHTML = '<button class="product-lightbox-close" type="button" aria-label="Закрыть изображение">&times;</button><img alt="">';
   document.body.appendChild(lightbox);
 
@@ -14,14 +15,16 @@
   function openLightbox(src, alt){
     lightboxImage.src = src;
     lightboxImage.alt = alt || '';
-    lightbox.hidden = false;
+    opener = document.activeElement;
+    lightbox.showModal();
     document.body.classList.add('product-lightbox-open');
     closeButton.focus();
   }
 
   function closeLightbox(){
-    lightbox.hidden = true;
+    lightbox.close();
     lightboxImage.removeAttribute('src');
+    if (opener) opener.focus({preventScroll:true});
     document.body.classList.remove('product-lightbox-open');
   }
 
@@ -29,8 +32,9 @@
   lightbox.addEventListener('click', function(event){
     if (event.target === lightbox) closeLightbox();
   });
-  document.addEventListener('keydown', function(event){
-    if (event.key === 'Escape' && !lightbox.hidden) closeLightbox();
+  lightbox.addEventListener('cancel', function(event){
+    event.preventDefault();
+    closeLightbox();
   });
 
   galleries.forEach(function(gallery){
@@ -45,7 +49,10 @@
     function setActive(thumb){
       thumbs.forEach(function(item){
         var figure = item.closest('figure');
-        if (figure) figure.classList.toggle('is-active', item === thumb);
+        if (figure) {
+          figure.classList.toggle('is-active', item === thumb);
+          figure.setAttribute('aria-pressed', String(item === thumb));
+        }
       });
     }
 
@@ -53,6 +60,8 @@
       mainImage.src = thumb.currentSrc || thumb.src;
       mainImage.alt = thumb.alt || mainImage.alt;
       setActive(thumb);
+      mainImage.setAttribute('aria-label', 'Открыть фото ' + (Array.from(thumbs).indexOf(thumb)+1) + ' из ' + thumbs.length + ' крупно');
+      if (!thumb.closest('figure').matches(':focus-visible') && mainImage.getBoundingClientRect().bottom < 160) mainImage.scrollIntoView({block:'center'});
     }
 
     thumbs.forEach(function(thumb, index){
@@ -60,7 +69,7 @@
       if (figure) {
         figure.tabIndex = 0;
         figure.setAttribute('role', 'button');
-        figure.setAttribute('aria-label', thumb.alt || 'Показать фото');
+        figure.setAttribute('aria-label', 'Фото ' + (index+1) + ' из ' + thumbs.length + '. ' + thumb.alt);
         figure.addEventListener('click', function(){
           selectThumb(thumb);
         });
@@ -75,6 +84,7 @@
     });
 
     mainImage.addEventListener('click', function(){
+      mainImage.focus({preventScroll:true});
       openLightbox(mainImage.currentSrc || mainImage.src, mainImage.alt);
     });
     mainImage.addEventListener('keydown', function(event){

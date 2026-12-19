@@ -19,6 +19,7 @@
     ['bagazhnye-birki', 'Багажные бирки', '083']
   ];
   const synonyms = {
+    '073': 'капхолдер для стакана',
     '071': 'плед переноска ремень стяжка',
     '078': 'плед стяжка ремень',
     '063': 'термос напитки чехол',
@@ -56,7 +57,7 @@
     const image = card.querySelector('img');
     const title = card.querySelector('h3').textContent.trim();
     const details = Array.from(card.querySelectorAll('.catalog-product-meta span, .catalog-product-body > p, .catalog-product-price span, .catalog-product-price strong, .catalog-product-terms li'), node => node.textContent);
-    const searchText = normalizeDinarSearch([title, image.alt, ...details, ...filters.map(id => labels.get(id)), synonyms[sku]].join(' '));
+    const searchText = normalizeDinarSearch([title, image.alt, ...details, labels.get(group), synonyms[sku], group === 'stropa' && /багажн/i.test(title) ? 'чемодан багаж' : ''].join(' '));
 
     const tile = document.createElement('a');
     tile.className = 'mini-product';
@@ -74,6 +75,13 @@
     name.className = 'mini-name';
     name.textContent = title;
     text.append(badge, name);
+    const price = card.querySelector('.catalog-product-price strong');
+    if (price) {
+      const amount = document.createElement('strong');
+      amount.className = 'mini-price';
+      amount.textContent = price.textContent.trim();
+      text.append(amount);
+    }
     tile.append(photo, text);
     return { sku, group, filters, searchText, tile };
   });
@@ -89,6 +97,7 @@
     '<p id="enhanced-status" role="status"></p>',
     '<a class="card-link" id="parts-details" href="/catalog/kozhanaya-furnitura-optom/" hidden>Изготовление кожаных деталей по ТЗ</a>',
     '<div id="results"></div>',
+    '<a id="single-enquiry" class="btn" href="/#contacts" hidden>Запросить расчёт</a>',
     '<div id="catalog-empty" hidden><p>Если нужной модели нет, обсудим изготовление по вашему ТЗ.</p><a class="btn" href="/#contacts">Запросить расчёт по ТЗ</a> <a class="card-link" href="/catalog/">Все изделия</a></div>'
   ].join('');
   const search = container.querySelector('#enhanced-search');
@@ -97,9 +106,8 @@
   const results = container.querySelector('#results');
   const status = container.querySelector('#enhanced-status');
   const empty = container.querySelector('#catalog-empty');
-  const directions = Array.from(document.querySelectorAll('main section, main div, section')).find(node =>
-    node.querySelector(':scope > h2')?.textContent.trim() === 'Коммерческие направления'
-  ) || Array.from(document.querySelectorAll('h2')).find(node => node.textContent.trim() === 'Коммерческие направления')?.closest('section');
+  const single = container.querySelector('#single-enquiry');
+  const directions = document.querySelector('.catalog-category-grid')?.closest('section');
   const partsDetails = container.querySelector('#parts-details');
   const sectionKeys = sections.map(section => section.id);
   const catalogWords = new Set(cards.flatMap(item => item.searchText.split(' ')));
@@ -160,6 +168,7 @@
     const words = dinarSearchTerms(query);
     const visible = cards.filter(item =>
       (!category.value || item.filters.includes(category.value)) &&
+      !(item.group === "bagazhnye-birki" && words.some(w => dinarSearchWord(w) === "ручк")) &&
       dinarSearchMatches(item.searchText, words)
     );
     const fragment = document.createDocumentFragment();
@@ -175,6 +184,14 @@
       ? 'Показано моделей: ' + visible.length + ' из ' + cards.length
       : 'Ничего не найдено. Попробуйте сократить запрос или сбросить фильтры.';
     empty.hidden = visible.length > 0;
+    single.hidden = visible.length !== 1;
+    if (!single.hidden) {
+      const item = visible[0];
+      single.dataset.modelSku = item.sku;
+      single.dataset.modelUrl = item.tile.pathname;
+      single.dataset.modelName = item.tile.querySelector('.mini-name').textContent;
+      single.textContent = 'Запросить расчёт ' + item.sku;
+    }
     container.querySelector('#reset').disabled = !query && !category.value && order.value === 'category';
     results.classList.toggle('is-filtered', visible.length > 0 && visible.length < 6);
     if (directions) directions.hidden = Boolean(query) || Boolean(category.value);
@@ -215,6 +232,10 @@
   search.addEventListener('input', () => updateUrl(false));
   category.addEventListener('change', () => updateUrl(true));
   order.addEventListener('change', () => updateUrl(false));
+  empty.querySelector('a[href="/catalog/"]').addEventListener('click', event => {
+    event.preventDefault();
+    container.querySelector('#reset').click();
+  });
   container.querySelector('#reset').addEventListener('click', () => {
     search.value = '';
     category.value = '';

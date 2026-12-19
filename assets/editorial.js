@@ -7,6 +7,13 @@
     var groups = Array.from(directory.querySelectorAll('.article-index-group'));
     var filters = Array.from(directory.querySelectorAll('[data-topic]'));
     var topic = 'all';
+    try {
+      var pending = sessionStorage.getItem('dinarArticleReturn');
+      if (pending) {
+        sessionStorage.removeItem('dinarArticleReturn');
+        history.replaceState(Object.assign({}, history.state, {dinarArticles:JSON.parse(pending)}), '');
+      }
+    } catch (_) { /* The unfiltered directory remains available. */ }
     function saveDirectory() {
       history.replaceState(Object.assign({}, history.state, {dinarArticles:{topic:topic, query:search.value}}), '');
     }
@@ -112,6 +119,11 @@
   function updateReading() {
     queued = false;
     var rect = body.getBoundingClientRect();
+    if (toc && window.innerWidth > 1000) {
+      var bounds = toc.getBoundingClientRect();
+      var offset = bounds.bottom > innerHeight - 20 ? Math.min(innerHeight - 180, innerHeight - bounds.top + 10) : 20;
+      document.body.style.setProperty('--article-dock-bottom', Math.max(20, offset) + 'px');
+    }
     var distance = Math.max(1, rect.height - window.innerHeight + 100);
     var fraction = Math.min(1, Math.max(0, (100 - rect.top) / distance));
     progress.style.transform = 'scaleX(' + fraction + ')';

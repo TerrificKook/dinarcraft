@@ -32,13 +32,15 @@ async function checkProducts(browser){
   for (const product of products) {
     await page.goto(origin+product.url,{waitUntil:"domcontentloaded"});
     await deny(page);
+    const hero = await page.locator('.product-hero').innerText();
+    assert.equal((hero.match(/30\s*000/g) || []).length,product.sku === '087' ? 0 : 1,product.sku);
     const button = page.locator('a[href="/#contacts"],a[href="#contacts"]').filter({hasText:/расч[её]т|рассчитать|обсудить/i}).first();
     await button.click();
     const dialog = page.locator("dialog.enquiry-dialog");
     assert.ok(await dialog.isVisible(),product.sku);
     assert.ok((await dialog.locator(".enquiry-context").textContent()).includes(product.sku),product.sku);
     const mail = decodeURIComponent(await dialog.locator(".enquiry-email").getAttribute("href"));
-    assert.ok(mail.includes(product.url) && mail.includes("Количество:"),product.sku);
+    assert.ok(mail.includes(product.url) && mail.includes(product.sku==="066" ? "Количество комплектов:" : "Количество:"),product.sku);
     assert.ok((await dialog.locator(".enquiry-copy").textContent()).includes("запрос"));
     const telegram = new URL(await dialog.locator('a[href^="https://t.me/"]').getAttribute("href"));
     assert.ok(telegram.searchParams.get("text").includes(product.sku));
@@ -75,11 +77,22 @@ async function checkNavigation(browser,width){
   }
   await page.goto(origin+"/catalog/");
   const q = page.locator("#enhanced-search");
+  for (const [word,expected] of [["брелки",["075","086","087"]],["брелоки",["075","086","087"]],["ручки для сумок",["059","062","067"]],["шильды",["081"]],["капхолдер для стакана",["073"]]]) {
+    await q.fill(word);
+    assert.deepEqual(await page.locator(".mini-sku").allTextContents(),expected,word);
+  }
+  await q.fill("081");
+  await page.locator("#single-enquiry").click();
+  assert.match(await page.locator(".enquiry-preview p").textContent(),/Артикул 081/);
+  await page.keyboard.press("Escape");
   await q.fill("бирки для сумок");
   assert.ok(await page.locator('.mini-product[href*="/081-"]').count());
   await q.fill("неизвестныйтовар");
   assert.ok(await page.locator("#catalog-empty").isVisible());
-  await page.locator("#reset").click();
+  assert.equal(await page.locator(".catalog-category-card:visible").count(),0);
+  await page.locator('#catalog-empty a[href="/catalog/"]').click();
+  assert.equal(await page.locator('.mini-product').count(),products.length);
+  assert.equal(await page.locator('.mini-price').count(),44);
   await page.locator("#category").selectOption("birki");
   await page.locator('.mini-product[href*="/081-"]').click();
   await page.locator(".page-hero a").filter({hasText:"К разделу каталога"}).click();
@@ -95,6 +108,10 @@ async function checkNavigation(browser,width){
   assert.ok(await page.locator('.article-card[href*="brendirovanie-izdeliy"]:visible').count());
   await search.fill("бирки");
   await page.locator('.article-card[href*="birki-dlya-sumok"]:visible').click();
+  const contents = page.locator(".article-toc-disclosure");
+  if (!await contents.evaluate(el=>el.open)) await contents.locator("summary").click();
+  await contents.locator('a[href^="#"]').last().click();
+  await page.waitForURL(/#brief$/);
   await page.locator(".article-directory-return a").click();
   await page.waitForURL("**/articles/");
   assert.equal(await page.locator("#article-search").inputValue(),"бирки");
