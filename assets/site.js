@@ -506,6 +506,7 @@ function loadDinarSearchIndex() {
   var dialog = document.createElement('dialog');
   if (typeof dialog.showModal !== 'function') return;
   dialog.className = 'enquiry-dialog';
+  dialog.setAttribute('data-analytics-private','');
   dialog.setAttribute('aria-labelledby', 'enquiry-title');
   dialog.innerHTML = '<button type="button" class="enquiry-close" aria-label="Закрыть контакты">×</button>' +
     '<h2 id="enquiry-title">Обсудить заказ</h2><p class="enquiry-context"></p>' +
@@ -665,6 +666,8 @@ function loadDinarSearchIndex() {
   document.querySelectorAll('.catalog-quick-links a[href^="#"]').forEach(function(a){a.addEventListener('click',function(){field.value='';filter();});});
   filter();
 })();
+
+(function(){if(document.querySelector('script[data-dinar-consent]'))return;var s=document.createElement("script");s.dataset.dinarConsent="1";s.src="/assets/consent-metrika.js?v=20261219-consent";document.head.appendChild(s);})();
 
 // Input stays in the current document only, including when leaving via Back.
 window.addEventListener('pagehide', function(){

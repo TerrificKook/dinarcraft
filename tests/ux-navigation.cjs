@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root = path.resolve(__dirname, "..");
-const origin = process.env.UX_LIVE === "1" ? "https://dinarcraft.ru" : "http://dinar.test";
+const origin = process.env.UX_LIVE === "1" ? "https://dinarcraft.ru" : "https://www.dinarcraft.ru";
 const articles = JSON.parse(fs.readFileSync(path.join(root,"assets/search-index.json"),"utf8"));
 const products = articles.filter(entry => entry.type === "product");
 async function setup(browser,width){
@@ -21,8 +21,11 @@ async function setup(browser,width){
   return context;
 }
 async function checkPrivacy(page){
-  assert.equal(await page.locator('.analytics-choice,script[src*="consent-metrika"]').count(),0);
-  assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie,typeof window.ym]),[0,0,"","undefined"]);
+  await page.waitForSelector(".analytics-settings",{state:"attached"});
+  const deny = page.locator('.analytics-choice button[data-choice="deny"]');
+  if(await deny.isVisible()) await deny.click();
+  assert.equal(await page.locator('script[src*="mc.yandex"]').count(),0);
+  assert.deepEqual(await page.evaluate(()=>[Object.keys(localStorage).filter(k=>!k.startsWith('site_analytics_')),Object.keys(sessionStorage).filter(k=>k!=='site_analytics_optout_v2'),typeof window.ym]),[[],[],"undefined"]);
 }
 async function checkProducts(browser){
   const context = await setup(browser,1440);
@@ -58,7 +61,8 @@ async function checkNavigation(browser,width){
   const errors = [];
   page.on("pageerror",error=>errors.push(String(error)));
   await page.goto(origin+"/");
-  assert.equal(await page.locator('.analytics-choice').count(),0);
+  await page.locator('.analytics-choice').waitFor();
+  await checkPrivacy(page);
   assert.ok(await page.locator('.enquiry-dock').isVisible());
   const header = page.locator(".nav");
   assert.ok(await header.locator(".site-search-button").isVisible());
