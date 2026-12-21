@@ -8,9 +8,14 @@ const functions = source.slice(start, source.indexOf('  function safeReferrer()'
 function checkUrl(suffix) {
   const location = new URL('https://dinarcraft.ru/catalog/ezhednevniki-kozha-optom/' + suffix);
   const safePath = location.pathname;
-  return vm.runInNewContext(functions + '\nsafeUrl()', { location, safePath, URL, URLSearchParams });
+  const history = { state: null, replaceState(_state, _title, url) { location.href = url; } };
+  return vm.runInNewContext(functions + '\nsafeUrl()', { location, safePath, URL, URLSearchParams, history });
 }
 const cases = [
+  ['same click ID', '?yclid=one&yclid=one', true],
+  ['conflicting click IDs', '?yclid=one&yclid=two', false],
+  ['same private field', '?secret=value&secret=value', false],
+  ['same invalid campaign', '?utm_campaign=a%40b.test&utm_campaign=a%40b.test', false],
   ['ordinary URL', '', true],
   ['new campaign', '?utm_source=yandex&utm_medium=cpc&utm_campaign=dc_diaries_restart_2026-10-07&utm_content=1922012450670516086', true],
   ['numeric campaign ID', '?utm_campaign=714647512', true],

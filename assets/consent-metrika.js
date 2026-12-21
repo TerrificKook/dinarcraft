@@ -124,12 +124,18 @@
     // Only the first opt-in can recover the immediately preceding catalog visit.
     // Keep the address bar and all internal links free of inherited click IDs.
     const input = inherited || new URLSearchParams(location.search);
-    const seen = new Set();
+    const seen = new Map();
     let removed = false;
     // Validate the full address before the analytics library can read it.
     for (const [name, value] of input) {
-      if (seen.has(name)) return null;
-      seen.add(name);
+      if (seen.has(name)) {
+        // Only collapse identical validated ad tags. Never choose between competing IDs.
+        if (!value || seen.get(name) !== value ||
+            !(name === "yclid" || name.startsWith("utm_"))) return null;
+        removed = true;
+        continue;
+      }
+      seen.set(name, value);
       if (name === "etext" ||
           (value === "" && ["utm_term", "utm_content", "match_type"].includes(name))) {
         removed = true;
@@ -293,6 +299,13 @@
     } catch { /* No contact link. */ }
     return null;
   }
+
+  // The dialog contains a private draft. Only count the opening, with no draft data.
+  document.addEventListener("dinar:contacts-open", event => {
+    if (!active || readChoice() !== "allow" ||
+        !event.target.matches?.("dialog.enquiry-dialog[open]")) return;
+    window.ym(config.counterId, "reachGoal", "contact_open", { page: safePath });
+  });
 
   document.addEventListener("click", event => {
     if (!active || readChoice() !== "allow") return;

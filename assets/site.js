@@ -617,6 +617,7 @@ function loadDinarSearchIndex() {
     copyButton.textContent = 'Скопировать запрос для мессенджера';
     dialog.querySelector('.enquiry-context').textContent = title;
     dialog.showModal();
+    dialog.dispatchEvent(new Event("dinar:contacts-open", { bubbles: true }));
     dialog.scrollTop = 0;
     dialog.querySelector('.enquiry-close').focus();
   }
@@ -667,7 +668,7 @@ function loadDinarSearchIndex() {
   filter();
 })();
 
-(function(){if(document.querySelector('script[data-dinar-consent]'))return;var s=document.createElement("script");s.dataset.dinarConsent="1";s.src="/assets/consent-metrika.js?v=20261219-consent";document.head.appendChild(s);})();
+(function(){if(document.querySelector('script[data-dinar-consent]'))return;var s=document.createElement("script");s.dataset.dinarConsent="1";s.src="/assets/consent-metrika.js?v=20261221-consent";document.head.appendChild(s);})();
 
 // Input stays in the current document only, including when leaving via Back.
 window.addEventListener('pagehide', function(){
