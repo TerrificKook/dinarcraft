@@ -62,7 +62,8 @@ async function allow(page) {
 }
 
 (async () => {
-  try { browser = await chromium.launch({ channel: "chrome", headless: true }); }
+  if (process.env.CHROMIUM_PATH) browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  else try { browser = await chromium.launch({ channel: "chrome", headless: true }); }
   catch { browser = await chromium.launch({ headless: true }); }
 
   await check("before choice and denial: zero tag requests", async () => {
@@ -130,6 +131,40 @@ async function allow(page) {
     assert.equal(address.hash, "#contacts");
     await page.locator("#contact").click();
     assert.deepEqual((await calls(page, "reachGoal")).map(call => [call[2], call[3].channel]), [[config.contactGoal, "phone"]]);
+    await context.close();
+  });
+
+  await check("identical Direct tags are normalized after consent only", async () => {
+    const { context, page, requests } = await setup();
+    const query = "?utm_source=yandex&utm_medium=cpc&yclid=qa&yclid=qa&utm_source=yandex";
+    await page.goto(indexUrl + query);
+    assert.equal(page.url(), indexUrl + query);
+    assert.equal(requests.length, 0);
+    await allow(page);
+    const clean = indexUrl + "?utm_source=yandex&utm_medium=cpc&yclid=qa";
+    assert.equal(page.url(), clean);
+    assert.deepEqual((await calls(page, "hit")).map(call => call[2]), [clean]);
+    await context.close();
+  });
+
+  await check("open counts separately without draft data, only with consent", async () => {
+    const { context, page, requests } = await setup();
+    await page.goto(indexUrl);
+    const open = () => page.evaluate(() => {
+      const dialog = document.createElement("dialog");
+      dialog.className = "enquiry-dialog";
+      dialog.textContent = "private-sentinel";
+      document.body.append(dialog);
+      dialog.showModal();
+      dialog.dispatchEvent(new Event("dinar:contacts-open", { bubbles: true }));
+      dialog.close();
+      dialog.remove();
+    });
+    await open();
+    assert.equal(requests.length, 0);
+    await allow(page);
+    await open();
+    assert.deepEqual(await calls(page, "reachGoal"), [[config.counterId, "reachGoal", "contact_open", { page: "/" }]]);
     await context.close();
   });
 
